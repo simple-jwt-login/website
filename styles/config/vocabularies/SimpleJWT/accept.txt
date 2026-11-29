@@ -42,3 +42,5 @@ docsify
 Codecov
 unsanitized
 wp jwt
+jti
+Schemathesis
