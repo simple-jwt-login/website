@@ -634,6 +634,18 @@ Released version 4.2.0 - an important security release with JWT audience checks,
 
 - [New Plugin Release 4.2.0](/releases/simple-jwt-login-release-4.2.0.md): Released version 4.2.0 - an important security release with JWT audience checks, session revocation on password change, and many fixes
 
+### simple-jwt-login-release-4.2.1
+
+Simple JWT Login 4.2.1 release notes - a security hardening release for the WordPress JWT authentication plugin. All users are encouraged to upgrade.
+
+- [New Plugin Release 4.2.1](/releases/simple-jwt-login-release-4.2.1.md): Simple JWT Login 4.2.1 release notes - a security hardening release for the WordPress JWT authentication plugin. All users are encouraged to upgrade.
+
+### simple-jwt-login-release-4.3.0
+
+Released version 4.3.0 - built-in WP-CLI commands, a unique jti claim in every JWT, key rotation without breaking issued tokens, and fixes
+
+- [New Plugin Release 4.3.0](/releases/simple-jwt-login-release-4.3.0.md): Released version 4.3.0 - built-in WP-CLI commands, a unique jti claim in every JWT, key rotation without breaking issued tokens, and fixes
+
 ## security
 
 How to report a vulnerability in Simple JWT Login, which versions get security fixes, and the history of security releases for the WordPress JWT plugin.

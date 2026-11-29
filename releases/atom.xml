@@ -2,11 +2,99 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://simplejwtlogin.com/releases</id>
     <title>Simple JWT Login Blog</title>
-    <updated>2026-11-18T00:00:00.000Z</updated>
+    <updated>2026-11-28T00:00:00.000Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
     <link rel="alternate" href="https://simplejwtlogin.com/releases"/>
     <subtitle>Simple JWT Login Blog</subtitle>
     <icon>https://simplejwtlogin.com/assets/favicons/favicon.ico</icon>
+    <entry>
+        <title type="html"><![CDATA[New Plugin Release 4.3.0]]></title>
+        <id>https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0</id>
+        <link href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0"/>
+        <updated>2026-11-28T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[Released version 4.3.0 - built-in WP-CLI commands, a unique jti claim in every JWT, key rotation without breaking issued tokens, and fixes]]></summary>
+        <content type="html"><![CDATA[<p>The version <code>4.3.0</code> has been released today on <a href="https://wordpress.org/plugins/simple-jwt-login" target="_blank" rel="noopener noreferrer" class="">WordPress</a>.</p>
+<p>The WP-CLI commands are now part of the plugin, and every new JWT gets a unique <code>jti</code> claim. If the separate Simple-JWT-Login CLI plugin is installed, deactivate and delete it after updating.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="new-features">New Features<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0#new-features" class="hash-link" aria-label="Direct link to New Features" title="Direct link to New Features" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="wp-cli-commands-built-into-the-plugin">WP-CLI commands built into the plugin<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0#wp-cli-commands-built-into-the-plugin" class="hash-link" aria-label="Direct link to WP-CLI commands built into the plugin" title="Direct link to WP-CLI commands built into the plugin" translate="no">​</a></h3>
+<p>The <code>wp jwt</code> commands now ship with the plugin. You can turn them on or off in <strong>General &gt; CLI</strong>, and they are on by default. See the <a class="" href="https://simplejwtlogin.com/docs/cli">WP-CLI documentation</a>.</p>
+<ul>
+<li class="">Commands that were in the separate CLI plugin: <code>wp jwt login</code>, <code>decode</code>, <code>validate</code>, <code>revoke</code>, and <code>wp jwt config get|set|list|export|import</code></li>
+<li class=""><code>wp jwt config set</code> and <code>wp jwt config import</code> now run the same validation as saving the settings in wp-admin. Use <code>--force</code> to skip it.</li>
+<li class="">While the separate Simple-JWT-Login CLI plugin is active, the built-in commands stay disabled, the setting defaults to off, and the CLI card shows a warning. Deactivate and delete that plugin to use the built-in commands. See <a class="" href="https://simplejwtlogin.com/docs/cli#enable-or-disable-the-commands">Enable or disable the commands</a>.</li>
+</ul>
+<p>New commands:</p>
+<ul>
+<li class=""><code>wp jwt setup</code> - set up the plugin from the command line</li>
+<li class=""><code>wp jwt generate</code> - issue a JWT for a user without their password</li>
+<li class=""><code>wp jwt refresh</code> - exchange a refresh token for a new JWT</li>
+<li class=""><code>wp jwt revoke-all</code> - revoke every JWT and refresh token of a user, whether or not "Revoke tokens on password change" is on</li>
+<li class=""><code>wp jwt key generate|rotate</code> - <code>--algorithm=random</code> picks a random algorithm and generates a matching key</li>
+<li class=""><code>wp jwt api-key create|list|revoke</code> and <code>wp jwt auth-code list|add|remove</code></li>
+<li class=""><code>wp jwt doctor</code>, <code>security-report</code>, and <code>explain-error</code></li>
+<li class=""><code>wp jwt log list|analyze</code>, <code>wp jwt webhook list|test|logs</code>, and <code>wp jwt cleanup</code></li>
+</ul>
+<p>List commands support <code>--format=table|csv|json|yaml|count</code> and <code>--fields</code>.</p>
+<p>Other changes to the CLI:</p>
+<ul>
+<li class=""><code>wp jwt login</code> no longer needs <code>--password</code> on the command line. It prompts for the password (hidden input) or reads it from STDIN.</li>
+<li class=""><code>wp jwt validate</code> exits with code <code>1</code> when the token isn't valid, so you can use it in scripts and CI.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="key-rotation-without-breaking-issued-tokens">Key rotation without breaking issued tokens<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0#key-rotation-without-breaking-issued-tokens" class="hash-link" aria-label="Direct link to Key rotation without breaking issued tokens" title="Direct link to Key rotation without breaking issued tokens" translate="no">​</a></h3>
+<p><code>wp jwt key rotate</code> keeps the old key in a JWT Rule that matches tokens issued before the rotation, so those tokens stay valid until they expire. The daily cleanup removes the rule after that. Use <code>--immediate</code> when the old key has leaked and every token signed with it must stop working at once. <code>wp jwt setup</code> uses the same mechanism when it replaces a key. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-key"><code>wp jwt key</code></a>.</p>
+<p>To support this, JWT Rules have a new <em>less than</em> operator for whole-number claims such as <code>iat</code>.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="new-jti-claim">New <code>jti</code> claim<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0#new-jti-claim" class="hash-link" aria-label="Direct link to new-jti-claim" title="Direct link to new-jti-claim" translate="no">​</a></h3>
+<p><strong>Authentication &gt; JWT payload</strong> has a new <code>jti</code> claim: a unique, random ID added to every issued JWT. Before 4.3.0, two tokens issued for the same user in the same second were identical, so revoking one also revoked the other. With <code>jti</code>, every token is different.</p>
+<ul>
+<li class=""><code>jti</code> is enabled by default, including on existing sites. The settings migration (settings schema version 3) adds it to the saved payload list.</li>
+<li class=""><code>jti</code> is a reserved payload key and can't be set through custom claims or the <code>payload</code> request parameter.</li>
+<li class="">The admin page and the security report show a warning when <code>jti</code> is turned off.</li>
+</ul>
+<p>See <a class="" href="https://simplejwtlogin.com/docs/authentication#jwt-payload-configuration">JWT Payload Configuration</a>.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="audit-log-events-for-wp-cli">Audit log events for WP-CLI<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0#audit-log-events-for-wp-cli" class="hash-link" aria-label="Direct link to Audit log events for WP-CLI" title="Direct link to Audit log events for WP-CLI" translate="no">​</a></h3>
+<p>Two new audit log events, <code>cli.command.success</code> and <code>cli.command.failed</code>, record the WP-CLI commands that change something. A command that turns off the audit log is still recorded. See <a class="" href="https://simplejwtlogin.com/docs/audit-logs#wp-cli-events">WP-CLI events</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="bug-fixes">Bug Fixes<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0#bug-fixes" class="hash-link" aria-label="Direct link to Bug Fixes" title="Direct link to Bug Fixes" translate="no">​</a></h2>
+<ul>
+<li class="">Fix a database error on <code>/revoked-tokens</code>, <code>/api-keys</code>, and the audit and webhook logs when a <code>page</code> far past the last one is requested: the SQL offset overflowed into a negative number. Such pages now return an empty list.</li>
+<li class="">Fix a <code>500</code> error on <code>/users</code>, <code>/user/reset_password</code>, <code>/auth/refresh</code>, and <code>/oauth/token</code> when a parameter is sent as an array or an object. These requests now get the usual validation error.</li>
+<li class="">Fix a PHP fatal error when a webhook with the <code>GET</code> method was called. <code>GET</code> webhooks now send the event fields as query parameters and don't use the payload template. See <a class="" href="https://simplejwtlogin.com/docs/webhooks#http-method">Webhooks</a>.</li>
+<li class="">Saving the settings now rejects an unsupported JWT algorithm (settings error code <code>2010</code>) instead of storing it and then failing on every token.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="api-reference">API Reference<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0#api-reference" class="hash-link" aria-label="Direct link to API Reference" title="Direct link to API Reference" translate="no">​</a></h2>
+<ul>
+<li class="">The <code>id</code> in the decoded JWT payload returned by <a class="" href="https://simplejwtlogin.com/api/v4/simple-jwt-login"><code>/auth/validate</code></a> is now documented as a numeric string, which is how the endpoint returns it</li>
+<li class="">A Schemathesis check (<code>composer run test-openapi</code>, also run in CI) now verifies that the live REST responses match the OpenAPI spec</li>
+</ul>
+<hr>
+<p>If you encounter any issues after updating, please open an <a href="https://github.com/nicumicle/simple-jwt-login/issues" target="_blank" rel="noopener noreferrer" class="">issue</a> on GitHub.</p>]]></content>
+        <author>
+            <name>Nicu Micle</name>
+            <uri>https://github.com/nicumicle</uri>
+        </author>
+        <category label="feature" term="feature"/>
+        <category label="bugfix" term="bugfix"/>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[New Plugin Release 4.2.1]]></title>
+        <id>https://simplejwtlogin.com/releases/simple-jwt-login-release-4.2.1</id>
+        <link href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.2.1"/>
+        <updated>2026-11-22T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[Simple JWT Login 4.2.1 release notes - a security hardening release for the WordPress JWT authentication plugin. All users are encouraged to upgrade.]]></summary>
+        <content type="html"><![CDATA[<p>The version <code>4.2.1</code> has been released today on <a href="https://wordpress.org/plugins/simple-jwt-login" target="_blank" rel="noopener noreferrer" class="">WordPress</a>.</p>
+<div class="theme-admonition theme-admonition-warning admonition_xJq3 alert alert--warning"><div class="admonitionHeading_Gvgb"><span class="admonitionIcon_Rf37"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.893 1.5c-.183-.31-.52-.5-.887-.5s-.703.19-.886.5L.138 13.499a.98.98 0 0 0 0 1.001c.193.31.53.501.886.501h13.964c.367 0 .704-.19.877-.5a1.03 1.03 0 0 0 .01-1.002L8.893 1.5zm.133 11.497H6.987v-2.003h2.039v2.003zm0-3.004H6.987V5.987h2.039v4.006z"></path></svg></span>Upgrade notice</div><div class="admonitionContent_BuS1"><p>Security release. All users are encouraged to upgrade.</p></div></div>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="security">Security<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.2.1#security" class="hash-link" aria-label="Direct link to Security" title="Direct link to Security" translate="no">​</a></h2>
+<ul>
+<li class="">Security hardening</li>
+<li class="">Added more security regression tests</li>
+</ul>
+<hr>
+<p>If you encounter any issues after updating, please open an <a href="https://github.com/nicumicle/simple-jwt-login/issues" target="_blank" rel="noopener noreferrer" class="">issue</a> on GitHub.</p>]]></content>
+        <author>
+            <name>Nicu Micle</name>
+            <uri>https://github.com/nicumicle</uri>
+        </author>
+        <category label="security" term="security"/>
+    </entry>
     <entry>
         <title type="html"><![CDATA[New Plugin Release 4.2.0]]></title>
         <id>https://simplejwtlogin.com/releases/simple-jwt-login-release-4.2.0</id>
@@ -616,58 +704,6 @@ Applications that bypassed 2FA by using the plugin's authentication endpoint are
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="compatibility">Compatibility<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.4#compatibility" class="hash-link" aria-label="Direct link to Compatibility" title="Direct link to Compatibility" translate="no">​</a></h2>
 <ul>
 <li class="">Update WordPress 6.5 compatibility</li>
-</ul>
-<hr>
-<p>If you encounter any issues after updating, please open an <a href="https://github.com/nicumicle/simple-jwt-login/issues" target="_blank" rel="noopener noreferrer" class="">issue</a> on GitHub.</p>]]></content>
-        <author>
-            <name>Nicu Micle</name>
-            <uri>https://github.com/nicumicle</uri>
-        </author>
-        <category label="bugfix" term="bugfix"/>
-        <category label="feature" term="feature"/>
-    </entry>
-    <entry>
-        <title type="html"><![CDATA[New Plugin Release 3.5.3]]></title>
-        <id>https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.3</id>
-        <link href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.3"/>
-        <updated>2023-11-16T00:00:00.000Z</updated>
-        <summary type="html"><![CDATA[Simple JWT Login 3.5.3 release notes for the WordPress JWT authentication plugin - a license fix in composer.json and WordPress 6.4 compatibility.]]></summary>
-        <content type="html"><![CDATA[<p>The version <code>3.5.3</code> has been released today on <a href="https://wordpress.org/plugins/simple-jwt-login" target="_blank" rel="noopener noreferrer" class="">WordPress</a>.</p>
-<p>This is a maintenance release with a minor fix and WordPress 6.4 compatibility.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="bug-fixes">Bug Fixes<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.3#bug-fixes" class="hash-link" aria-label="Direct link to Bug Fixes" title="Direct link to Bug Fixes" translate="no">​</a></h2>
-<ul>
-<li class="">Fix License declaration in <code>composer.json</code></li>
-</ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="compatibility">Compatibility<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.3#compatibility" class="hash-link" aria-label="Direct link to Compatibility" title="Direct link to Compatibility" translate="no">​</a></h2>
-<ul>
-<li class="">Update WordPress 6.4 compatibility</li>
-</ul>
-<hr>
-<p>If you encounter any issues after updating, please open an <a href="https://github.com/nicumicle/simple-jwt-login/issues" target="_blank" rel="noopener noreferrer" class="">issue</a> on GitHub.</p>]]></content>
-        <author>
-            <name>Nicu Micle</name>
-            <uri>https://github.com/nicumicle</uri>
-        </author>
-        <category label="bugfix" term="bugfix"/>
-    </entry>
-    <entry>
-        <title type="html"><![CDATA[New Plugin Release 3.5.2]]></title>
-        <id>https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.2</id>
-        <link href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.2"/>
-        <updated>2023-11-02T00:00:00.000Z</updated>
-        <summary type="html"><![CDATA[Simple JWT Login 3.5.2 release notes - a configurable `iss` claim and fixes that reject revoked JWTs on protected endpoints.]]></summary>
-        <content type="html"><![CDATA[<p>The version <code>3.5.2</code> has been released today on <a href="https://wordpress.org/plugins/simple-jwt-login" target="_blank" rel="noopener noreferrer" class="">WordPress</a>.</p>
-<p>This update adds <code>iss</code> support to the JWT payload, tightens revoked token enforcement, and fixes bugs.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="new-features">New Features<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.2#new-features" class="hash-link" aria-label="Direct link to New Features" title="Direct link to New Features" translate="no">​</a></h2>
-<ul>
-<li class="">Add <code>iss</code> (issuer) claim to the JWT payload with a configurable value</li>
-</ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="bug-fixes">Bug Fixes<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.2#bug-fixes" class="hash-link" aria-label="Direct link to Bug Fixes" title="Direct link to Bug Fixes" translate="no">​</a></h2>
-<ul>
-<li class="">Fix: user could change their password using a revoked JWT</li>
-<li class="">Fix: protected endpoints could be accessed with a revoked token <a href="https://github.com/nicumicle/simple-jwt-login/issues/75" target="_blank" rel="noopener noreferrer" class="">#75</a></li>
-<li class="">Fix user meta not being saved correctly on user registration <a href="https://github.com/nicumicle/simple-jwt-login/issues/86" target="_blank" rel="noopener noreferrer" class="">#86</a></li>
-<li class="">Change route priorities from floats to integers to fix the PHP deprecation warning "Implicit conversion from float to int loses precision"</li>
 </ul>
 <hr>
 <p>If you encounter any issues after updating, please open an <a href="https://github.com/nicumicle/simple-jwt-login/issues" target="_blank" rel="noopener noreferrer" class="">issue</a> on GitHub.</p>]]></content>
