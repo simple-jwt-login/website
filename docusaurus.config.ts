@@ -351,6 +351,12 @@ const config: Config = {
       { name: 'twitter:creator', content: '@simplejwtlogin' },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'Simple JWT Login' },
+      // Without explicit dimensions, Facebook/LinkedIn desktop skip the image on first scrape.
+      // Every page uses social-card.png (1200x630); update these if a page sets a different image size.
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+      { property: 'og:image:type', content: 'image/png' },
+      { property: 'og:image:alt', content: 'Simple JWT Login - JWT authentication for WordPress' },
     ],
     announcementBar: {
       id: 'support_us',
