@@ -4,10 +4,51 @@
         <title>Simple JWT Login Blog</title>
         <link>https://simplejwtlogin.com/releases</link>
         <description>Simple JWT Login Blog</description>
-        <lastBuildDate>Sat, 28 Nov 2026 00:00:00 GMT</lastBuildDate>
+        <lastBuildDate>Wed, 02 Dec 2026 00:00:00 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>https://github.com/jpmonette/feed</generator>
         <language>en</language>
+        <item>
+            <title><![CDATA[New Plugin Release 4.3.1]]></title>
+            <link>https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1</link>
+            <guid>https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1</guid>
+            <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[Released version 4.3.1 - new WP-CLI commands (call, rule, integration, completion), a REST API index change in Protect Endpoints, and webhook and key rotation fixes]]></description>
+            <content:encoded><![CDATA[<p>The version <code>4.3.1</code> has been released today on <a href="https://wordpress.org/plugins/simple-jwt-login" target="_blank" rel="noopener noreferrer" class="">WordPress</a>.</p>
+<p>This release adds more <code>wp jwt</code> commands and changes how Protect Endpoints handles the REST API index (<code>/wp-json/</code>).</p>
+<div class="theme-admonition theme-admonition-warning admonition_xJq3 alert alert--warning"><div class="admonitionHeading_Gvgb"><span class="admonitionIcon_Rf37"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.893 1.5c-.183-.31-.52-.5-.887-.5s-.703.19-.886.5L.138 13.499a.98.98 0 0 0 0 1.001c.193.31.53.501.886.501h13.964c.367 0 .704-.19.877-.5a1.03 1.03 0 0 0 .01-1.002L8.893 1.5zm.133 11.497H6.987v-2.003h2.039v2.003zm0-3.004H6.987V5.987h2.039v4.006z"></path></svg></span>Breaking change</div><div class="admonitionContent_BuS1"><p>Protect Endpoints no longer blocks the REST API index (<code>/wp-json/</code>) unless a rule targets it, also when the default action is <strong>Require a valid JWT</strong>. To keep it protected, add a rule for <code>/wp-json/</code>. See <a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1#breaking-changes" class="">Breaking changes</a>.</p></div></div>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="new-features">New Features<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1#new-features" class="hash-link" aria-label="Direct link to New Features" title="Direct link to New Features" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="new-wp-cli-commands">New WP-CLI commands<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1#new-wp-cli-commands" class="hash-link" aria-label="Direct link to New WP-CLI commands" title="Direct link to New WP-CLI commands" translate="no">​</a></h3>
+<ul>
+<li class=""><code>wp jwt webhook add|remove|enable|disable</code> - manage webhooks. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-webhook"><code>wp jwt webhook</code></a>.</li>
+<li class=""><code>wp jwt api-key get|update|delete</code> - <code>update</code> keeps the options you don't pass, and <code>--expires-at=never</code> removes the expiration. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-api-key"><code>wp jwt api-key</code></a>.</li>
+<li class=""><code>wp jwt rule list|add|remove</code> - manage JWT Rules. Keys are never listed, and a random key is generated when none is given. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-rule"><code>wp jwt rule</code></a>.</li>
+<li class=""><code>wp jwt integration list|enable|disable</code> - turn OAuth providers and 3rd-party integrations on or off. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-integration"><code>wp jwt integration</code></a>.</li>
+<li class=""><code>wp jwt refresh-token list &lt;user&gt;</code> - list a user's active refresh tokens, without their values. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-refresh-token"><code>wp jwt refresh-token</code></a>.</li>
+<li class=""><code>wp jwt key status</code> - show the algorithm, the key source and the old keys kept by <code>key rotate</code>. The keys themselves are never printed. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-key"><code>wp jwt key</code></a>.</li>
+<li class=""><code>wp jwt config reset &lt;section&gt;...|--all</code> - reset settings to their defaults. Secrets are kept unless you pass <code>--include-secrets</code>. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-config-reset"><code>wp jwt config reset</code></a>.</li>
+<li class=""><code>wp jwt log list --all</code> - list every matching entry, for example <code>--all --format=csv</code> to export the log. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-log"><code>wp jwt log</code></a>.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="wp-jwt-call"><code>wp jwt call</code><a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1#wp-jwt-call" class="hash-link" aria-label="Direct link to wp-jwt-call" title="Direct link to wp-jwt-call" translate="no">​</a></h3>
+<p><code>wp jwt call &lt;method&gt; &lt;route&gt; --as=&lt;user&gt;</code> calls a REST endpoint over HTTP with a new 5-minute JWT for the user. No refresh token is stored. Use it to check protected endpoints, CORS and JWT Rules the same way a real client sees them. See <a class="" href="https://simplejwtlogin.com/docs/cli#wp-jwt-call"><code>wp jwt call</code></a>.</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">wp jwt call GET /wp/v2/users/me </span><span class="token parameter variable" style="color:#36acaa">--as</span><span class="token operator" style="color:#393A34">=</span><span class="token plain">admin</span><br></div></code></pre></div></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="tab-completion">Tab completion<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1#tab-completion" class="hash-link" aria-label="Direct link to Tab completion" title="Direct link to Tab completion" translate="no">​</a></h3>
+<p><code>wp jwt completion</code> prints a completion script for the <code>wp jwt</code> commands and options. WP-CLI's own completion doesn't know about plugin commands. See <a class="" href="https://simplejwtlogin.com/docs/cli#tab-completion">Tab completion</a>.</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">wp jwt completion </span><span class="token operator" style="color:#393A34">&gt;&gt;</span><span class="token plain"> ~/.bashrc</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">wp jwt completion </span><span class="token parameter variable" style="color:#36acaa">--shell</span><span class="token operator" style="color:#393A34">=</span><span class="token plain">zsh </span><span class="token operator" style="color:#393A34">&gt;&gt;</span><span class="token plain"> ~/.zshrc</span><br></div></code></pre></div></div>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="breaking-changes">Breaking changes<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1#breaking-changes" class="hash-link" aria-label="Direct link to Breaking changes" title="Direct link to Breaking changes" translate="no">​</a></h2>
+<p>Protect Endpoints no longer blocks the REST API index (<code>/wp-json/</code>, the discovery endpoint) unless a rule targets it. This applies also when the <strong>Default Action</strong> is <strong>Require a valid JWT</strong> (<a href="https://github.com/nicumicle/simple-jwt-login/issues/105" target="_blank" rel="noopener noreferrer" class="">#105</a>).</p>
+<p>To keep the index protected, add an endpoint rule for <code>/wp-json/</code>. It matches the index only, never the other routes. See <a class="" href="https://simplejwtlogin.com/docs/protect-endpoints#rest-api-index">Protect Endpoints</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="bug-fixes">Bug Fixes<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.1#bug-fixes" class="hash-link" aria-label="Direct link to Bug Fixes" title="Direct link to Bug Fixes" translate="no">​</a></h2>
+<ul>
+<li class=""><code>wp jwt key rotate</code> and <code>wp jwt setup</code>: a JWT issued in the same second as the rotation was rejected right away instead of being kept until it expires. The rotation now waits for the next second (at most one second).</li>
+<li class=""><code>wp jwt validate</code> now reports an expired token signed with a rotated or changed key as expired, instead of only "Signature verification failed". The token is still reported as not valid (exit code <code>1</code>).</li>
+<li class="">Webhooks with a JSON body (the default payload or a JSON payload template) are now sent with <code>Content-Type: application/json</code> instead of <code>application/x-www-form-urlencoded</code>. A <code>Content-Type</code> header set on the webhook is still used as is. See <a class="" href="https://simplejwtlogin.com/docs/webhooks#custom-payload">Webhooks</a>.</li>
+</ul>
+<hr>
+<p>If you encounter any issues after updating, please open an <a href="https://github.com/nicumicle/simple-jwt-login/issues" target="_blank" rel="noopener noreferrer" class="">issue</a> on GitHub.</p>]]></content:encoded>
+            <category>feature</category>
+            <category>bugfix</category>
+        </item>
         <item>
             <title><![CDATA[New Plugin Release 4.3.0]]></title>
             <link>https://simplejwtlogin.com/releases/simple-jwt-login-release-4.3.0</link>
@@ -609,31 +650,6 @@ Applications that bypassed 2FA by using the plugin's authentication endpoint are
 <hr>
 <p>If you encounter any issues after updating, please open an <a href="https://github.com/nicumicle/simple-jwt-login/issues" target="_blank" rel="noopener noreferrer" class="">issue</a> on GitHub.</p>]]></content:encoded>
             <category>bugfix</category>
-        </item>
-        <item>
-            <title><![CDATA[New Plugin Release 3.5.4]]></title>
-            <link>https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.4</link>
-            <guid>https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.4</guid>
-            <pubDate>Fri, 03 May 2024 00:00:00 GMT</pubDate>
-            <description><![CDATA[Simple JWT Login 3.5.4 release notes for the WordPress JWT authentication plugin - Google OAuth login and the correct status code for expired tokens.]]></description>
-            <content:encoded><![CDATA[<p>The version <code>3.5.4</code> has been released today on <a href="https://wordpress.org/plugins/simple-jwt-login" target="_blank" rel="noopener noreferrer" class="">WordPress</a>.</p>
-<p>This update adds OAuth support for Google login and fixes the HTTP status code returned for expired tokens.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="new-features">New Features<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.4#new-features" class="hash-link" aria-label="Direct link to New Features" title="Direct link to New Features" translate="no">​</a></h2>
-<ul>
-<li class="">Add OAuth support for Google <a href="https://github.com/nicumicle/simple-jwt-login/issues/97" target="_blank" rel="noopener noreferrer" class="">#97</a></li>
-</ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="bug-fixes">Bug Fixes<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.4#bug-fixes" class="hash-link" aria-label="Direct link to Bug Fixes" title="Direct link to Bug Fixes" translate="no">​</a></h2>
-<ul>
-<li class="">Fix incorrect status code returned for expired tokens <a href="https://github.com/nicumicle/simple-jwt-login/issues/102" target="_blank" rel="noopener noreferrer" class="">#102</a></li>
-</ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="compatibility">Compatibility<a href="https://simplejwtlogin.com/releases/simple-jwt-login-release-3.5.4#compatibility" class="hash-link" aria-label="Direct link to Compatibility" title="Direct link to Compatibility" translate="no">​</a></h2>
-<ul>
-<li class="">Update WordPress 6.5 compatibility</li>
-</ul>
-<hr>
-<p>If you encounter any issues after updating, please open an <a href="https://github.com/nicumicle/simple-jwt-login/issues" target="_blank" rel="noopener noreferrer" class="">issue</a> on GitHub.</p>]]></content:encoded>
-            <category>bugfix</category>
-            <category>feature</category>
         </item>
     </channel>
 </rss>

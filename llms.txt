@@ -646,6 +646,12 @@ Released version 4.3.0 - built-in WP-CLI commands, a unique jti claim in every J
 
 - [New Plugin Release 4.3.0](/releases/simple-jwt-login-release-4.3.0.md): Released version 4.3.0 - built-in WP-CLI commands, a unique jti claim in every JWT, key rotation without breaking issued tokens, and fixes
 
+### simple-jwt-login-release-4.3.1
+
+Released version 4.3.1 - new WP-CLI commands (call, rule, integration, completion), a REST API index change in Protect Endpoints, and webhook and key rotation fixes
+
+- [New Plugin Release 4.3.1](/releases/simple-jwt-login-release-4.3.1.md): Released version 4.3.1 - new WP-CLI commands (call, rule, integration, completion), a REST API index change in Protect Endpoints, and webhook and key rotation fixes
+
 ## security
 
 How to report a vulnerability in Simple JWT Login, which versions get security fixes, and the history of security releases for the WordPress JWT plugin.

@@ -1,15 +1,15 @@
 [feature](/releases/tags/feature)[bugfix](/releases/tags/bugfix)
 
-## [New Plugin Release 4.3.0](/releases/simple-jwt-login-release-4.3.0.md)
+## [New Plugin Release 4.3.1](/releases/simple-jwt-login-release-4.3.1.md)
 
-November 28, 2026 · 
+December 2, 2026 · 
 
 <!-- -->
 
-5 min read
+4 min read
 
-Released version 4.3.0 - built-in WP-CLI commands, a unique jti claim in every JWT, key rotation without breaking issued tokens, and fixes
+Released version 4.3.1 - new WP-CLI commands (call, rule, integration, completion), a REST API index change in Protect Endpoints, and webhook and key rotation fixes
 
 ![Nicu Micle](https://github.com/nicumicle.png)Nicu Micle
 
-[Read more →](/releases/simple-jwt-login-release-4.3.0.md)
+[Read more →](/releases/simple-jwt-login-release-4.3.1.md)

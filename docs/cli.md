@@ -1,6 +1,6 @@
 # WP-CLI Commands for WordPress JWT
 
-Simple JWT Login registers a `wp jwt` command namespace in [WP-CLI](https://wp-cli.org/). It covers the plugin's main operations: initial setup, issuing and revoking JWTs, signing key rotation, API keys, auth codes, settings, diagnostics, audit logs, and webhooks. The commands run in the WordPress process on the server, so they do not need HTTP access to the site.
+Simple JWT Login registers a `wp jwt` command namespace in [WP-CLI](https://wp-cli.org/). It covers the plugin's main operations: initial setup, issuing and revoking JWTs, refresh tokens, signing key rotation, JWT Rules, API keys, auth codes, integrations, settings, diagnostics, audit logs, and webhooks. The commands run in the WordPress process on the server, so they do not need HTTP access to the site.
 
 ```
 wp jwt --help
@@ -15,6 +15,10 @@ The commands are part of the plugin. The separate **Simple JWT Login CLI** add-o
 While the add-on is active, the built-in commands are not registered, **General > CLI** defaults to off, and the CLI card in the admin shows a warning. Deactivate and delete the add-on to switch to the built-in commands. Scripts written for the add-on may need changes - see [Migrating from the add-on](#migrating-from-the-add-on).
 
 On versions before 4.3.0, the commands are only available through the add-on.
+
+Since version 4.3.1
+
+These commands and options need version 4.3.1 or later: `wp jwt call`, `completion`, `rule`, `integration`, `refresh-token list`, `key status`, `config reset`, `webhook add|remove|enable|disable`, `api-key get|update|delete` and `log list --all`.
 
 ## Enable or disable the commands[​](#enable-or-disable-the-commands "Direct link to Enable or disable the commands")
 
@@ -32,26 +36,31 @@ Anyone who can run WP-CLI on the server can issue a JWT for any user, administra
 
 ## Command overview[​](#command-overview "Direct link to Command overview")
 
-| Command                                                                 | Description                                                      |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [`wp jwt setup`](#wp-jwt-setup)                                         | Generate a signing key if there is none and enable `/auth`       |
-| [`wp jwt login`](#wp-jwt-login)                                         | Authenticate a user with a password and print a JWT              |
-| [`wp jwt generate`](#wp-jwt-generate)                                   | Issue a JWT for a user without a password                        |
-| [`wp jwt refresh`](#wp-jwt-refresh)                                     | Exchange a refresh token for a new JWT                           |
-| [`wp jwt decode`](#wp-jwt-decode)                                       | Print the claims of a JWT (signature not verified)               |
-| [`wp jwt validate`](#wp-jwt-validate)                                   | Verify signature, expiry, audience, user, and revocation         |
-| [`wp jwt revoke`](#wp-jwt-revoke)                                       | Revoke a JWT and delete the user's refresh tokens                |
-| [`wp jwt revoke-all`](#wp-jwt-revoke-all)                               | Revoke every JWT and refresh token of a user                     |
-| [`wp jwt key generate` / `rotate`](#wp-jwt-key)                         | Print a new signing key, or replace the stored one               |
-| [`wp jwt api-key create` / `list` / `revoke`](#wp-jwt-api-key)          | Manage API keys                                                  |
-| [`wp jwt auth-code list` / `add` / `remove`](#wp-jwt-auth-code)         | Manage auth codes                                                |
-| [`wp jwt config get` / `set` / `list` / `export` / `import`](#settings) | Read and change the settings                                     |
-| [`wp jwt doctor`](#wp-jwt-doctor)                                       | Versions, REST URLs, endpoint status, and configuration warnings |
-| [`wp jwt security-report`](#wp-jwt-security-report)                     | Security score (0-100, grade A-F) and findings                   |
-| [`wp jwt explain-error`](#wp-jwt-explain-error)                         | Meaning, HTTP status and related settings of an error code       |
-| [`wp jwt log list` / `analyze`](#wp-jwt-log)                            | Query and summarize the audit log                                |
-| [`wp jwt webhook list` / `test` / `logs`](#wp-jwt-webhook)              | List webhooks, send a test call, read the call log               |
-| [`wp jwt cleanup`](#wp-jwt-cleanup)                                     | Run the daily cleanup job immediately                            |
+| Command                                                                                              | Description                                                            |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`wp jwt setup`](#wp-jwt-setup)                                                                      | Generate a signing key if there is none and enable `/auth`             |
+| [`wp jwt login`](#wp-jwt-login)                                                                      | Authenticate a user with a password and print a JWT                    |
+| [`wp jwt generate`](#wp-jwt-generate)                                                                | Issue a JWT for a user without a password                              |
+| [`wp jwt refresh`](#wp-jwt-refresh)                                                                  | Exchange a refresh token for a new JWT                                 |
+| [`wp jwt decode`](#wp-jwt-decode)                                                                    | Print the claims of a JWT (signature not verified)                     |
+| [`wp jwt validate`](#wp-jwt-validate)                                                                | Verify signature, expiry, audience, user, and revocation               |
+| [`wp jwt revoke`](#wp-jwt-revoke)                                                                    | Revoke a JWT and delete the user's refresh tokens                      |
+| [`wp jwt revoke-all`](#wp-jwt-revoke-all)                                                            | Revoke every JWT and refresh token of a user                           |
+| [`wp jwt refresh-token list`](#wp-jwt-refresh-token)                                                 | List a user's active refresh tokens (values are not shown)             |
+| [`wp jwt key generate` / `status` / `rotate`](#wp-jwt-key)                                           | Print a new signing key, show the key setup, or replace the stored key |
+| [`wp jwt api-key create` / `list` / `get` / `update` / `revoke` / `delete`](#wp-jwt-api-key)         | Manage API keys                                                        |
+| [`wp jwt auth-code list` / `add` / `remove`](#wp-jwt-auth-code)                                      | Manage auth codes                                                      |
+| [`wp jwt rule list` / `add` / `remove`](#wp-jwt-rule)                                                | Manage JWT Rules                                                       |
+| [`wp jwt integration list` / `enable` / `disable`](#wp-jwt-integration)                              | Turn OAuth providers and 3rd-party integrations on or off              |
+| [`wp jwt config get` / `set` / `list` / `export` / `import` / `reset`](#settings)                    | Read, change and reset the settings                                    |
+| [`wp jwt doctor`](#wp-jwt-doctor)                                                                    | Versions, REST URLs, endpoint status, and configuration warnings       |
+| [`wp jwt security-report`](#wp-jwt-security-report)                                                  | Security score (0-100, grade A-F) and findings                         |
+| [`wp jwt explain-error`](#wp-jwt-explain-error)                                                      | Meaning, HTTP status and related settings of an error code             |
+| [`wp jwt log list` / `analyze`](#wp-jwt-log)                                                         | Query and summarize the audit log                                      |
+| [`wp jwt call`](#wp-jwt-call)                                                                        | Call a REST endpoint over HTTP with a JWT                              |
+| [`wp jwt webhook list` / `add` / `remove` / `enable` / `disable` / `test` / `logs`](#wp-jwt-webhook) | Manage webhooks, send a test call, read the call log                   |
+| [`wp jwt cleanup`](#wp-jwt-cleanup)                                                                  | Run the daily cleanup job immediately                                  |
+| [`wp jwt completion`](#tab-completion)                                                               | Print a bash or zsh tab completion script                              |
 
 ### Conventions[​](#conventions "Direct link to Conventions")
 
@@ -86,13 +95,19 @@ wp jwt config import ./config/jwt.json --merge --yes   # project defaults, see "
 Integration and end-to-end tests need a valid JWT. With `wp jwt generate`, the pipeline gets a short-lived token for a dedicated test user, so no WordPress password has to be stored in CI secrets.
 
 ```
-TOKEN=$(wp jwt generate ci-bot --ttl=10)               # valid for 10 minutes
+TOKEN=$(wp jwt generate ci-bot --ttl=10 --format=json | jq -r .jwt)   # valid for 10 minutes
 
 curl -fsS -H "Authorization: Bearer $TOKEN" \
 
   https://staging.example.com/wp-json/wp/v2/users/me
 
 wp jwt revoke "$TOKEN"                                 # invalidate it when the job ends
+```
+
+For a single check, `wp jwt call` issues the token, sends the request and exits with `1` on a non-2xx response:
+
+```
+wp jwt call GET /wp/v2/users/me --as=ci-bot
 ```
 
 ### Configuration as code[​](#configuration-as-code "Direct link to Configuration as code")
@@ -400,23 +415,56 @@ wp jwt revoke-all jane@example.com          # prompts: "Revoke every token of ja
 wp jwt revoke-all 42 --yes
 ```
 
+### `wp jwt refresh-token`[​](#wp-jwt-refresh-token "Direct link to wp-jwt-refresh-token")
+
+```
+wp jwt refresh-token list <user> [--fields=<fields>] [--format=<format>]
+```
+
+| Option              | Required | Description                                         |
+| ------------------- | -------- | --------------------------------------------------- |
+| `<user>`            | Yes      | User ID, login, or email                            |
+| `--fields=<fields>` | No       | Default: `id,created_at,expires_at`                 |
+| `--format=<format>` | No       | `table` (default), `csv`, `json`, `yaml` or `count` |
+
+Lists the user's refresh tokens that have not expired. Token values are never printed. JWTs are not stored, so they can not be listed; `wp jwt revoke-all <user>` revokes both.
+
+```
+wp jwt refresh-token list admin
+
+wp jwt refresh-token list admin --format=count
+```
+
 ### `wp jwt key`[​](#wp-jwt-key "Direct link to wp-jwt-key")
 
 ```
 wp jwt key generate [--algorithm=<algorithm>] [--format=<format>]
 
+wp jwt key status [--format=<format>]
+
 wp jwt key rotate [--algorithm=<algorithm>] [--immediate] [--show] [--yes]
 ```
 
-| Option                    | Command    | Description                                                                                                                              |
-| ------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `--algorithm=<algorithm>` | both       | `HS256`, `HS384`, `HS512`, `RS256`, `RS384`, `RS512`, or `random` (the selected algorithm is printed). Default: the configured algorithm |
-| `--format=<format>`       | `generate` | `text` (default: the key, or the private then the public PEM) or `json` (`algorithm` and the key fields)                                 |
-| `--immediate`             | `rotate`   | Do not keep the old key: every token signed with it, or with a key kept by an earlier rotation, is rejected immediately                  |
-| `--show`                  | `rotate`   | Print the new key. Without it, the key is only saved                                                                                     |
-| `--yes`                   | `rotate`   | Skip the confirmation prompt                                                                                                             |
+| Option                    | Command              | Description                                                                                                                              |
+| ------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `--algorithm=<algorithm>` | `generate`, `rotate` | `HS256`, `HS384`, `HS512`, `RS256`, `RS384`, `RS512`, or `random` (the selected algorithm is printed). Default: the configured algorithm |
+| `--format=<format>`       | `generate`           | `text` (default: the key, or the private then the public PEM) or `json` (`algorithm` and the key fields)                                 |
+| `--format=<format>`       | `status`             | `text` (default) or `json`                                                                                                               |
+| `--immediate`             | `rotate`             | Do not keep the old key: every token signed with it, or with a key kept by an earlier rotation, is rejected immediately                  |
+| `--show`                  | `rotate`             | Print the new key. Without it, the key is only saved                                                                                     |
+| `--yes`                   | `rotate`             | Skip the confirmation prompt                                                                                                             |
 
 `generate` prints a key without saving it: random bytes the size of the hash, hex encoded, for HS256/384/512, or an RSA key pair for RS256 (2048 bits), RS384 (3072 bits) and RS512 (4096 bits).
+
+`status` never prints a key. It shows:
+
+| Field               | Description                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `algorithm`         | The configured algorithm                                                                                                                                   |
+| `source`            | `settings`, or `wp-config.php` when the key is defined in code                                                                                             |
+| `key_set`           | Whether a signing key is configured. When it is not, a warning suggests `wp jwt setup`                                                                     |
+| `refresh_token_key` | `own` when a **Refresh Token** key is set, otherwise `signing key`                                                                                         |
+| `rotated_keys`      | Old keys kept by `wp jwt key rotate`. In text format, the count followed by a table of `algorithm`, `rotated_at` and `kept_until` (UTC). In JSON, the list |
 
 `rotate` saves a new key (and a new algorithm, with `--algorithm`) without breaking issued tokens:
 
@@ -437,6 +485,8 @@ wp jwt key generate --algorithm=HS512                  # print a key to use else
 
 wp jwt key generate --algorithm=RS256 --format=json    # RSA key pair as JSON
 
+wp jwt key status                                      # algorithm, key source, kept old keys
+
 wp jwt key rotate --yes                                # scheduled rotation, issued tokens stay valid
 
 wp jwt key rotate --algorithm=RS256 --show             # switch to RS256 and print the key pair
@@ -451,23 +501,36 @@ wp jwt api-key create <owner> --name=<name> --permissions=<list> [--expires-at=<
 
 wp jwt api-key list [--page=<n>] [--per-page=<n>] [--fields=<fields>] [--format=<format>]
 
+wp jwt api-key get <id> [--format=<format>]
+
+wp jwt api-key update <id> [--name=<name>] [--permissions=<list>] [--expires-at=<date>]
+
 wp jwt api-key revoke <id>
+
+wp jwt api-key delete <id> [--yes]
 ```
 
-| Option                 | Command  | Required | Description                                                                                                                             |
-| ---------------------- | -------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `<owner>`              | `create` | Yes      | User ID, login, or email of the key owner. The owner's capabilities apply, as in the admin: a user can only grant permissions they have |
-| `--name=<name>`        | `create` | Yes      | A label for the key, for example `CI deploy`                                                                                            |
-| `--permissions=<list>` | `create` | Yes      | Comma separated: `read`, `create`, `update`, `delete`                                                                                   |
-| `--expires-at=<date>`  | `create` | No       | Expiration date, `Y-m-d H:i:s` in UTC. Default: no expiration                                                                           |
-| `--format=<format>`    | `create` | No       | `text` (default) or `json`                                                                                                              |
-| `--page=<n>`           | `list`   | No       | Page number. Default: 1                                                                                                                 |
-| `--per-page=<n>`       | `list`   | No       | Keys per page. Default: 100                                                                                                             |
-| `--fields=<fields>`    | `list`   | No       | Default: `id,user_id,name,key_prefix,permissions,expires_at,last_used_at,revoked_at`                                                    |
-| `--format=<format>`    | `list`   | No       | `table` (default), `csv`, `json`, `yaml` or `count`                                                                                     |
-| `<id>`                 | `revoke` | Yes      | The key ID from `list`. A revoked key stays in the list with its `revoked_at` date                                                      |
+| Option                 | Command                             | Required | Description                                                                                                                             |
+| ---------------------- | ----------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `<owner>`              | `create`                            | Yes      | User ID, login, or email of the key owner. The owner's capabilities apply, as in the admin: a user can only grant permissions they have |
+| `--name=<name>`        | `create`                            | Yes      | A label for the key, for example `CI deploy`                                                                                            |
+| `--permissions=<list>` | `create`                            | Yes      | Comma separated: `read`, `create`, `update`, `delete`                                                                                   |
+| `--expires-at=<date>`  | `create`                            | No       | Expiration date, `Y-m-d H:i:s` in UTC. Default: no expiration                                                                           |
+| `--format=<format>`    | `create`                            | No       | `text` (default) or `json`                                                                                                              |
+| `--page=<n>`           | `list`                              | No       | Page number. Default: 1                                                                                                                 |
+| `--per-page=<n>`       | `list`                              | No       | Keys per page. Default: 100                                                                                                             |
+| `--fields=<fields>`    | `list`                              | No       | Default: `id,user_id,name,key_prefix,permissions,expires_at,last_used_at,revoked_at`                                                    |
+| `--format=<format>`    | `list`                              | No       | `table` (default), `csv`, `json`, `yaml` or `count`                                                                                     |
+| `<id>`                 | `get`, `update`, `revoke`, `delete` | Yes      | The key ID from `list`                                                                                                                  |
+| `--format=<format>`    | `get`                               | No       | `text` (default) or `json`                                                                                                              |
+| `--name=<name>`        | `update`                            | No       | A new name                                                                                                                              |
+| `--permissions=<list>` | `update`                            | No       | Comma separated: `read`, `create`, `update`, `delete`. Replaces the current permissions                                                 |
+| `--expires-at=<date>`  | `update`                            | No       | `Y-m-d H:i:s` in UTC, or `never` to remove the expiration                                                                               |
+| `--yes`                | `delete`                            | No       | Skip the confirmation prompt                                                                                                            |
 
-The key value is printed only once, at creation. `list` shows the prefix only. See [API Keys](/docs/api-keys.md) for how the keys are used.
+`update` keeps every option that is not passed. As with `create`, the owner's capabilities apply. `revoke` keeps the key in the list with its `revoked_at` date; `delete` removes it, and requests that send it fail immediately.
+
+The key value is printed only once, at creation. `list` and `get` show the prefix only. See [API Keys](/docs/api-keys.md) for how the keys are used.
 
 ```
 wp jwt api-key create admin --name="CI deploy" --permissions=read --format=json
@@ -476,7 +539,15 @@ wp jwt api-key create 42 --name="Mobile app" --permissions=read,create,update --
 
 wp jwt api-key list --fields=id,name,key_prefix,revoked_at
 
+wp jwt api-key get 3 --format=json
+
+wp jwt api-key update 3 --permissions=read,update
+
+wp jwt api-key update 3 --expires-at=never
+
 wp jwt api-key revoke 3
+
+wp jwt api-key delete 3 --yes
 ```
 
 ### `wp jwt auth-code`[​](#wp-jwt-auth-code "Direct link to wp-jwt-auth-code")
@@ -510,6 +581,79 @@ wp jwt auth-code add MY_CODE --expires="2027-01-31 23:59:59"
 wp jwt auth-code list --show
 
 wp jwt auth-code remove 0 --yes
+```
+
+### `wp jwt rule`[​](#wp-jwt-rule "Direct link to wp-jwt-rule")
+
+JWT Rules select the signing key, algorithm and **Login by** setting for tokens that match a condition, for example tokens from another issuer.
+
+```
+wp jwt rule list [--fields=<fields>] [--format=<format>]
+
+wp jwt rule add <value> [--type=<type>] [--key=<key>] [--operator=<operator>] [--algorithm=<algorithm>]
+
+    [--secret=<secret>] [--public-key-file=<path>] [--private-key-file=<path>]
+
+    [--login-by=<field>] [--login-by-parameter=<claim>] [--audience=<audience>] [--show]
+
+wp jwt rule remove <index> [--yes]
+```
+
+| Option                         | Command  | Required | Description                                                                                             |
+| ------------------------------ | -------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `--fields=<fields>`            | `list`   | No       | Default: `index,condition,algorithm,login_by,login_by_parameter,rotation`. `audience` is also available |
+| `--format=<format>`            | `list`   | No       | `table` (default), `csv`, `json`, `yaml` or `count`                                                     |
+| `<value>`                      | `add`    | Yes      | The value the condition compares, for example the issuer URL                                            |
+| `--type=<type>`                | `add`    | No       | What is compared: `iss` (default), `payload` (a payload claim) or `header` (a JWT header)               |
+| `--key=<key>`                  | `add`    | No       | The claim or header name, for `--type=payload` and `--type=header`                                      |
+| `--operator=<operator>`        | `add`    | No       | `equals` (default), `contains` or `less_than` (whole numbers)                                           |
+| `--algorithm=<algorithm>`      | `add`    | No       | `HS256` (default), `HS384`, `HS512`, `RS256`, `RS384` or `RS512`                                        |
+| `--secret=<secret>`            | `add`    | No       | HS\* signing key. Default: a random key                                                                 |
+| `--public-key-file=<path>`     | `add`    | No       | RS\* public key (PEM file). Default: a new key pair                                                     |
+| `--private-key-file=<path>`    | `add`    | No       | RS\* private key (PEM file). Default: a new key pair                                                    |
+| `--login-by=<field>`           | `add`    | No       | The user field the claim holds: `email` (default), `id` or `login`                                      |
+| `--login-by-parameter=<claim>` | `add`    | No       | The JWT claim that holds it. Default: `email`                                                           |
+| `--audience=<audience>`        | `add`    | No       | Expected `aud` claim. Default: none                                                                     |
+| `--show`                       | `add`    | No       | Print the generated key                                                                                 |
+| `<index>`                      | `remove` | Yes      | The rule's `index` from `list`                                                                          |
+| `--yes`                        | `remove` | No       | Skip the confirmation prompt                                                                            |
+
+Keys are never listed. Without `--secret` or the key files, `add` generates a random key; pass `--show` to print it, because it can not be read later. Rules are validated like an admin save. Rules with `rotation` set to true were created by [`wp jwt key rotate`](#wp-jwt-key) and are removed by the cleanup. When a rule is removed, tokens that only its key could verify stop working.
+
+```
+wp jwt rule list
+
+wp jwt rule add https://issuer.example.com --secret="$SECRET" --login-by-parameter=email
+
+wp jwt rule add mobile --type=payload --key=client --algorithm=RS256 --show
+
+wp jwt rule remove 0 --yes
+```
+
+### `wp jwt integration`[​](#wp-jwt-integration "Direct link to wp-jwt-integration")
+
+```
+wp jwt integration list [--fields=<fields>] [--format=<format>]
+
+wp jwt integration enable <slug>
+
+wp jwt integration disable <slug>
+```
+
+| Option              | Command             | Description                                         |
+| ------------------- | ------------------- | --------------------------------------------------- |
+| `--fields=<fields>` | `list`              | Default: `slug,name,type,enabled`                   |
+| `--format=<format>` | `list`              | `table` (default), `csv`, `json`, `yaml` or `count` |
+| `<slug>`            | `enable`, `disable` | The integration `slug` from `list`                  |
+
+`list` shows the [OAuth providers](/docs/integrations/oauth.md) (`type` `oauth`) and the [3rd-party integrations](/docs/integrations/third-party.md) (`type` `3rd-party`). `enable` validates the settings like the admin form, so an OAuth provider needs its client ID and secret first (`wp jwt config set`). [AI Abilities](/docs/integrations/third-party/ai-abilities.md) are refused, because they have an access level instead of on/off: change them in the admin or with `wp jwt config set`.
+
+```
+wp jwt integration list
+
+wp jwt integration enable google
+
+wp jwt integration disable wpgraphql
 ```
 
 ## Settings[​](#settings "Direct link to Settings")
@@ -652,6 +796,38 @@ wp jwt config import cors.json --merge --yes
 
 The same configuration can be exported and imported from the admin - see [Export and Import](/docs/export-import.md).
 
+### `wp jwt config reset`[​](#wp-jwt-config-reset "Direct link to wp-jwt-config-reset")
+
+Resets settings sections to their defaults, as on a new install.
+
+```
+wp jwt config reset <section>... [--include-secrets] [--force] [--yes]
+
+wp jwt config reset --all --force [--include-secrets] [--yes]
+```
+
+| Option              | Required        | Description                                                                                        |
+| ------------------- | --------------- | -------------------------------------------------------------------------------------------------- |
+| `<section>...`      | Yes, or `--all` | Sections to reset, for example `cors` or `register` (the first part of a `wp jwt config list` key) |
+| `--all`             | No              | Reset every section. Requires `--force`                                                            |
+| `--include-secrets` | No              | Also reset the secrets                                                                             |
+| `--force`           | No              | Save without the admin form validation. Required for `general` and `--all`                         |
+| `--yes`             | No              | Skip the confirmation prompt                                                                       |
+
+Secrets are kept unless `--include-secrets` is passed: the signing key with its algorithm, the refresh token key, OAuth client secrets, auth codes, and JWT Rules. Resetting them makes every issued token invalid.
+
+`general` and `--all` need `--force` because the admin form validation rejects the `general` defaults: the route namespace is only filled in by the form, so the reset fails with `Route namespace could not be empty`.
+
+Run `wp jwt config export` first to be able to undo a reset.
+
+```
+wp jwt config export --file=before-reset.json
+
+wp jwt config reset cors register --yes
+
+wp jwt config reset --all --force --yes
+```
+
 ## Diagnostics, logs, and webhooks[​](#diagnostics-logs-and-webhooks "Direct link to Diagnostics, logs, and webhooks")
 
 ### `wp jwt doctor`[​](#wp-jwt-doctor "Direct link to wp-jwt-doctor")
@@ -719,27 +895,60 @@ wp jwt explain-error 48
 # explanation          Wrong username/email or password. ...
 ```
 
+### `wp jwt call`[​](#wp-jwt-call "Direct link to wp-jwt-call")
+
+Calls a REST endpoint of the site over HTTP, with a JWT in the `Authorization` header. The request goes through the web server, so protected endpoints, CORS, JWT Rules and API key checks apply as for any client.
+
+```
+wp jwt call <method> <route> [--as=<user>] [--token=<jwt>] [--body=<json>] [--headers=<json>] [--base-url=<url>] [--insecure] [--format=<format>]
+```
+
+| Option              | Required | Description                                                                                         |
+| ------------------- | -------- | --------------------------------------------------------------------------------------------------- |
+| `<method>`          | Yes      | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`                                                           |
+| `<route>`           | Yes      | The REST route, for example `/wp/v2/users/me`                                                       |
+| `--as=<user>`       | No       | Send a new JWT for this user (ID, login, or email), valid for 5 minutes. No refresh token is stored |
+| `--token=<jwt>`     | No       | Send this JWT. Can not be combined with `--as`                                                      |
+| `--body=<json>`     | No       | JSON request body. Sets `Content-Type: application/json`                                            |
+| `--headers=<json>`  | No       | Extra headers as a JSON object, for example `'{"X-API-Key":"sjl_..."}'`                             |
+| `--base-url=<url>`  | No       | REST base URL. Default: the site's REST URL. In Docker, for example `http://localhost/wp-json`      |
+| `--insecure`        | No       | Do not verify the TLS certificate                                                                   |
+| `--format=<format>` | No       | `text` (default: `HTTP <status>` and the body) or `json` (`status` and `body`)                      |
+
+Without `--as` or `--token`, the request is sent without a JWT. The command exits with `1` when the response status is not 2xx.
+
+```
+wp jwt call GET /wp/v2/users/me --as=admin
+
+wp jwt call POST /wp/v2/posts --as=editor --body='{"title":"Hi","status":"draft"}'
+
+wp jwt call GET /wp/v2/users/me --token="$TOKEN" --format=json
+
+wp jwt call GET /wp/v2/users/me --as=admin --base-url=http://localhost/wp-json
+```
+
 ### `wp jwt log`[​](#wp-jwt-log "Direct link to wp-jwt-log")
 
 Reads the [audit log](/docs/audit-logs.md). **Audit Logs** must be enabled for new entries to be recorded; existing entries can be read when it is off.
 
 ```
-wp jwt log list [--event-type=<event>] [--status=<success|failure>] [--user-id=<id>] [--page=<n>] [--per-page=<n>] [--fields=<fields>] [--format=<format>]
+wp jwt log list [--event-type=<event>] [--status=<success|failure>] [--user-id=<id>] [--page=<n>] [--per-page=<n>] [--all] [--fields=<fields>] [--format=<format>]
 
 wp jwt log analyze [--hours=<hours>] [--format=<format>]
 ```
 
-| Option                 | Command   | Description                                                               |
-| ---------------------- | --------- | ------------------------------------------------------------------------- |
-| `--event-type=<event>` | `list`    | Filter by event, for example `auth.login.failed` or `cli.command.success` |
-| `--status=<status>`    | `list`    | `success` or `failure`                                                    |
-| `--user-id=<id>`       | `list`    | Filter by user ID                                                         |
-| `--page=<n>`           | `list`    | Page number. Default: 1                                                   |
-| `--per-page=<n>`       | `list`    | Entries per page, maximum 100. Default: 20                                |
-| `--fields=<fields>`    | `list`    | Default: `id,created_at,event_type,status,user_id,ip_address,message`     |
-| `--format=<format>`    | `list`    | `table` (default), `csv`, `json`, `yaml` or `count`                       |
-| `--hours=<hours>`      | `analyze` | Time window in hours. Default: 24                                         |
-| `--format=<format>`    | `analyze` | `text` (default) or `json`                                                |
+| Option                 | Command   | Description                                                                                |
+| ---------------------- | --------- | ------------------------------------------------------------------------------------------ |
+| `--event-type=<event>` | `list`    | Filter by event, for example `auth.login.failed` or `cli.command.success`                  |
+| `--status=<status>`    | `list`    | `success` or `failure`                                                                     |
+| `--user-id=<id>`       | `list`    | Filter by user ID                                                                          |
+| `--page=<n>`           | `list`    | Page number. Default: 1                                                                    |
+| `--per-page=<n>`       | `list`    | Entries per page, maximum 100. Default: 20                                                 |
+| `--all`                | `list`    | Every matching entry, for example to export the log. `--page` and `--per-page` are ignored |
+| `--fields=<fields>`    | `list`    | Default: `id,created_at,event_type,status,user_id,ip_address,message`                      |
+| `--format=<format>`    | `list`    | `table` (default), `csv`, `json`, `yaml` or `count`                                        |
+| `--hours=<hours>`      | `analyze` | Time window in hours. Default: 24                                                          |
+| `--format=<format>`    | `analyze` | `text` (default) or `json`                                                                 |
 
 `list` returns entries newest first. `analyze` reports failure rates per event, the top failing IPs, users and API keys, and findings such as brute-force patterns.
 
@@ -752,6 +961,8 @@ wp jwt log list --event-type=cli.command.success --fields=created_at,user_id,mes
 
 wp jwt log list --status=failure --format=count
 
+wp jwt log list --all --format=csv > audit-log.csv   # export the whole log
+
 wp jwt log analyze --hours=168                       # last 7 days
 ```
 
@@ -760,27 +971,55 @@ wp jwt log analyze --hours=168                       # last 7 days
 ```
 wp jwt webhook list [--event=<event>] [--fields=<fields>] [--format=<format>]
 
+wp jwt webhook add <url> --events=<events> [--method=<method>] [--headers=<json>] [--payload-template=<template>] [--timeout=<seconds>] [--disabled]
+
+wp jwt webhook remove <index> [--yes]
+
+wp jwt webhook enable <index>
+
+wp jwt webhook disable <index>
+
 wp jwt webhook test <index> [--event=<event>]
 
 wp jwt webhook logs [--event=<event>] [--page=<n>] [--per-page=<n>] [--fields=<fields>] [--format=<format>]
 ```
 
-| Option              | Command        | Description                                                                 |
-| ------------------- | -------------- | --------------------------------------------------------------------------- |
-| `--event=<event>`   | `list`         | Filter by event, for example `login`                                        |
-| `--fields=<fields>` | `list`         | Default: `index,enabled,method,url,events`. Header values are never printed |
-| `--format=<format>` | `list`, `logs` | `table` (default), `csv`, `json`, `yaml` or `count`                         |
-| `<index>`           | `test`         | The webhook `index` from `list`                                             |
-| `--event=<event>`   | `test`         | Event sent in the test payload. Default: the webhook's first event          |
-| `--event=<event>`   | `logs`         | Filter by event                                                             |
-| `--page=<n>`        | `logs`         | Page number. Default: 1                                                     |
-| `--per-page=<n>`    | `logs`         | Entries per page. Default: 20                                               |
-| `--fields=<fields>` | `logs`         | Default: `id,created_at,event,method,url,status_code`                       |
+| Option                          | Command                               | Description                                                                                                       |
+| ------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `--event=<event>`               | `list`                                | Filter by event, for example `login`                                                                              |
+| `--fields=<fields>`             | `list`                                | Default: `index,enabled,method,url,events`. Header values are never printed                                       |
+| `--format=<format>`             | `list`, `logs`                        | `table` (default), `csv`, `json`, `yaml` or `count`                                                               |
+| `<url>`                         | `add`                                 | The URL to call                                                                                                   |
+| `--events=<events>`             | `add`                                 | Required. Comma separated: `login`, `register`, `auth`, `delete_user`, `reset_password_request`, `reset_password` |
+| `--method=<method>`             | `add`                                 | `GET`, `POST` (default), `PUT`, `PATCH` or `DELETE`                                                               |
+| `--headers=<json>`              | `add`                                 | Headers as a JSON list, for example `'[{"key":"X-Token","value":"abc"}]'`                                         |
+| `--payload-template=<template>` | `add`                                 | Body template. Default: the event data as JSON                                                                    |
+| `--timeout=<seconds>`           | `add`                                 | Call timeout, 1 to 30 seconds. Default: 30                                                                        |
+| `--disabled`                    | `add`                                 | Add the webhook disabled                                                                                          |
+| `<index>`                       | `remove`, `enable`, `disable`, `test` | The webhook `index` from `list`                                                                                   |
+| `--yes`                         | `remove`                              | Skip the confirmation prompt                                                                                      |
+| `--event=<event>`               | `test`                                | Event sent in the test payload. Default: the webhook's first event                                                |
+| `--event=<event>`               | `logs`                                | Filter by event                                                                                                   |
+| `--page=<n>`                    | `logs`                                | Page number. Default: 1                                                                                           |
+| `--per-page=<n>`                | `logs`                                | Entries per page. Default: 20                                                                                     |
+| `--fields=<fields>`             | `logs`                                | Default: `id,created_at,event,method,url,status_code`                                                             |
+
+Webhooks are only called while webhooks are enabled (`wp jwt config set webhooks.enabled 1`). `disable` keeps the webhook in the list. `remove` deletes it, and the indexes of the webhooks after it shift down by one, so run `list` again before using an index in a script.
 
 `test` sends a test payload to the webhook immediately, even when the webhook or webhooks in general are disabled, and prints the response. It fails on a non-2xx response. The call is logged when **Webhook logs** are enabled. `logs` lists recorded calls, newest first, and requires **Webhook logs**. See [Webhooks](/docs/webhooks.md).
 
 ```
 wp jwt webhook list --event=login
+
+wp jwt webhook add https://example.com/hook --events=login,register
+
+wp jwt webhook add https://example.com/hook --events=auth --headers='[{"key":"X-Token","value":"abc"}]' --disabled
+
+wp jwt webhook enable 1
+
+wp jwt webhook disable 0
+
+wp jwt webhook remove 0 --yes
 
 wp jwt webhook test 0
 
@@ -796,6 +1035,36 @@ Runs the daily cleanup immediately instead of waiting for WP-Cron. It deletes ex
 ```
 wp jwt cleanup
 ```
+
+## Tab completion[​](#tab-completion "Direct link to Tab completion")
+
+WP-CLI's own completion runs before WordPress loads, so it does not see plugin commands. `wp jwt completion` prints a completion script that covers the `wp jwt` commands and still completes every other `wp` command.
+
+```
+wp jwt completion [--shell=<shell>] [--line=<line>] [--point=<point>]
+```
+
+| Option            | Description                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `--shell=<shell>` | `bash` (default) or `zsh`                                                             |
+| `--line=<line>`   | Print the suggestions for this command line instead of the script. Used by the script |
+| `--point=<point>` | Cursor position in `--line`. Default: the end of the line                             |
+
+Run the install command in a WordPress directory, so `wp jwt` works:
+
+```
+wp jwt completion >> ~/.bashrc                  # bash
+
+wp jwt completion --shell=zsh >> ~/.zshrc       # zsh
+
+wp jwt completion --line="wp jwt key r"         # test: prints the suggestions
+```
+
+* Commands, subcommands and options are completed (`wp jwt webhook add --ev<TAB>` gives `--events=`). Option values are not.
+* Every TAB on a `wp jwt` line loads WordPress, so it is slower than WP-CLI's core completion.
+* The script replaces WP-CLI's `wp-completion.bash`: both define the same `_wp_complete` function, so if both are sourced, the one sourced last is used.
+* A line with a global flag before `jwt`, for example `wp --path=/var/www jwt`, gets only WP-CLI's own completion.
+* Completion runs `wp jwt` from the current directory, so it works inside a WordPress directory, or when the path is set in a `wp-cli.yml` config file.
 
 ## Migrating from the add-on[​](#migrating-from-the-add-on "Direct link to Migrating from the add-on")
 
@@ -827,29 +1096,32 @@ A 3.x key fails with an error that names the new key:
 
 ## Troubleshooting[​](#troubleshooting "Direct link to Troubleshooting")
 
-| Error                                                     | Cause                                             | Fix                                                                                      |
-| --------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `'jwt' is not a registered wp command`                    | The CLI is disabled, or the old add-on is active  | Enable **General > CLI**, or deactivate the add-on                                       |
-| `Authentication is not enabled.`                          | The Authentication section is disabled            | `wp jwt config set authorization.enabled 1`                                              |
-| `Wrong user credentials.`                                 | Wrong username, email, or password                | Check the credentials                                                                    |
-| `Please provide --username, --email, or --login`          | No identifier was passed                          | Add `--username`, `--email` or `--login`                                                 |
-| `Please provide --password`                               | No password was passed or entered                 | Pass `--password`, enter it at the prompt, or pipe it on STDIN                           |
-| `User not found: <user>`                                  | No user has this ID, login, or email              | Check with `wp user get <user>`                                                          |
-| `This user must complete two-factor authentication.`      | The user has 2FA enabled                          | A JWT can not be created from the command line for this user                             |
-| `Could not decode token. ...`                             | The token does not have three dot-separated parts | Pass the full token                                                                      |
-| `valid: no` (exit code 1)                                 | `wp jwt validate` rejected the token              | The `message` field contains the reason, for example an expired token or a bad signature |
-| `The signing key is defined in wp-config.php. ...`        | `key rotate` with the key defined in code         | Change the constants in `wp-config.php`                                                  |
-| `You are not allowed to Authenticate from this IP`        | `refresh` with **Allowed IPs** set                | A CLI request has no client IP; refresh over HTTP                                        |
-| `Token has already been revoked.`                         | The token was already revoked                     | No action needed                                                                         |
-| `User not found.`                                         | No WordPress user matches the token               | Make sure the token was issued for an existing user                                      |
-| `Unable to find user <claim> property in JWT.`            | The **Login by** claim is not in the payload      | Issue a new token, or change **Login > Login by**                                        |
-| `Setting <key> is now <new key>.`                         | A 3.x key was used                                | Use the 4.x key                                                                          |
-| `Validation failed: ...`                                  | The new settings are not valid                    | Fix the value, or pass `--force`                                                         |
-| `Setting "<key>" not found.`                              | The key has no stored value                       | The plugin default applies; `set` stores a value                                         |
-| `The current value is an array. ...`                      | An array setting was set without JSON             | Pass `--type=json` with a JSON array or object                                           |
-| `Invalid JSON value: ...` / `Invalid JSON in <file>: ...` | Malformed JSON                                    | Check it with `jq .` first                                                               |
-| `Cannot read file: <path>`                                | The file does not exist or is not readable        | Check the path and permissions                                                           |
-| `No changes detected.`                                    | The file matches the stored settings              | No action needed                                                                         |
+| Error                                                     | Cause                                                | Fix                                                                                      |
+| --------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `'jwt' is not a registered wp command`                    | The CLI is disabled, or the old add-on is active     | Enable **General > CLI**, or deactivate the add-on                                       |
+| `Authentication is not enabled.`                          | The Authentication section is disabled               | `wp jwt config set authorization.enabled 1`                                              |
+| `Wrong user credentials.`                                 | Wrong username, email, or password                   | Check the credentials                                                                    |
+| `Please provide --username, --email, or --login`          | No identifier was passed                             | Add `--username`, `--email` or `--login`                                                 |
+| `Please provide --password`                               | No password was passed or entered                    | Pass `--password`, enter it at the prompt, or pipe it on STDIN                           |
+| `User not found: <user>`                                  | No user has this ID, login, or email                 | Check with `wp user get <user>`                                                          |
+| `This user must complete two-factor authentication.`      | The user has 2FA enabled                             | A JWT can not be created from the command line for this user                             |
+| `Could not decode token. ...`                             | The token does not have three dot-separated parts    | Pass the full token                                                                      |
+| `valid: no` (exit code 1)                                 | `wp jwt validate` rejected the token                 | The `message` field contains the reason, for example an expired token or a bad signature |
+| `The signing key is defined in wp-config.php. ...`        | `key rotate` with the key defined in code            | Change the constants in `wp-config.php`                                                  |
+| `You are not allowed to Authenticate from this IP`        | `refresh` with **Allowed IPs** set                   | A CLI request has no client IP; refresh over HTTP                                        |
+| `Token has already been revoked.`                         | The token was already revoked                        | No action needed                                                                         |
+| `User not found.`                                         | No WordPress user matches the token                  | Make sure the token was issued for an existing user                                      |
+| `Unable to find user <claim> property in JWT.`            | The **Login by** claim is not in the payload         | Issue a new token, or change **Login > Login by**                                        |
+| `Setting <key> is now <new key>.`                         | A 3.x key was used                                   | Use the 4.x key                                                                          |
+| `Validation failed: ...`                                  | The new settings are not valid                       | Fix the value, or pass `--force`                                                         |
+| `Route namespace could not be empty`                      | `config reset general` or `--all` without `--force`  | Add `--force`                                                                            |
+| `Pass --as or --token, not both.`                         | `wp jwt call` with both options                      | Keep one of them                                                                         |
+| `AI abilities have an access level: ...`                  | `wp jwt integration enable` / `disable ai_abilities` | Change the access level in the admin or with `wp jwt config set`                         |
+| `Setting "<key>" not found.`                              | The key has no stored value                          | The plugin default applies; `set` stores a value                                         |
+| `The current value is an array. ...`                      | An array setting was set without JSON                | Pass `--type=json` with a JSON array or object                                           |
+| `Invalid JSON value: ...` / `Invalid JSON in <file>: ...` | Malformed JSON                                       | Check it with `jq .` first                                                               |
+| `Cannot read file: <path>`                                | The file does not exist or is not readable           | Check the path and permissions                                                           |
+| `No changes detected.`                                    | The file matches the stored settings                 | No action needed                                                                         |
 
 ## Next steps[​](#next-steps "Direct link to Next steps")
 
