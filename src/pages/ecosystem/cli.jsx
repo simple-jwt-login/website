@@ -9,6 +9,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGear, faHeart, faDesktop, faKey, faPlug, faCodeBranch,
   faShieldHalved, faTriangleExclamation, faLaptopCode, faHandshake,
+  faVial, faBolt, faCircleNodes, faHeadset, faFileExport, faClone,
 } from '@fortawesome/free-solid-svg-icons';
 import sharedStyles from '../styles.module.css';
 
@@ -246,7 +247,7 @@ wp jwt config import config/jwt.json --merge --yes`,
       message:
         'The pipeline issues a 10-minute token for a test user and revokes it after the run. No WordPress password is kept in CI secrets.',
     }),
-    code: `TOKEN=$(wp jwt generate ci-bot --ttl=10)
+    code: `TOKEN=$(wp jwt generate ci-bot --ttl=10 --format=json | jq -r .jwt)
 curl -fsS -H "Authorization: Bearer $TOKEN" \\
   https://staging.example.com/wp-json/wp/v2/users/me
 wp jwt revoke "$TOKEN"`,
@@ -295,12 +296,93 @@ wp jwt log list --status=failure --format=csv > incident.csv`,
     description: translate({
       id: 'ecosystem.cli.useCases.partners.description',
       message:
-        'Create a read-only key with an expiration date for an integration, track its last use, and revoke it when the contract ends.',
+        'Create a read-only key with an expiration date for an integration, track its last use, extend it when the contract is renewed, and revoke it when it ends.',
     }),
     code: `wp jwt api-key create integrations --name="Partner ACME" \\
   --permissions=read --expires-at="2027-06-30 23:59:59"
 wp jwt api-key list --fields=id,name,last_used_at
+wp jwt api-key update 7 --expires-at="2028-06-30 23:59:59"
 wp jwt api-key revoke 7`,
+  },
+  {
+    icon: faVial,
+    title: translate({id: 'ecosystem.cli.useCases.smokeTest.title', message: 'Post-deploy smoke tests'}),
+    description: translate({
+      id: 'ecosystem.cli.useCases.smokeTest.description',
+      message:
+        'Call protected endpoints as a real user through the web server, so CORS, JWT Rules and endpoint protection are tested too. A non-2xx response exits with 1 and fails the step.',
+    }),
+    code: `wp jwt call GET /wp/v2/users/me --as=ci-bot
+wp jwt call POST /wp/v2/posts --as=editor \\
+  --body='{"title":"Smoke test","status":"draft"}'
+wp jwt call GET /wp/v2/users/me --as=ci-bot \\
+  --base-url=http://localhost/wp-json   # inside Docker`,
+  },
+  {
+    icon: faBolt,
+    title: translate({id: 'ecosystem.cli.useCases.webhooks.title', message: 'Webhooks from provisioning'}),
+    description: translate({
+      id: 'ecosystem.cli.useCases.webhooks.description',
+      message:
+        'Register the CRM or analytics webhook in the setup script, enable webhooks, and send a test call. The test fails on a non-2xx response, so a wrong URL or token is caught before real logins.',
+    }),
+    code: `wp jwt webhook add https://hooks.example.com/sjl \\
+  --events=login,register \\
+  --headers='[{"key":"X-Token","value":"'"$HOOK_TOKEN"'"}]'
+wp jwt config set webhooks.enabled 1
+wp jwt webhook test 0`,
+  },
+  {
+    icon: faCircleNodes,
+    title: translate({id: 'ecosystem.cli.useCases.externalIssuer.title', message: 'Accept tokens from another issuer'}),
+    description: translate({
+      id: 'ecosystem.cli.useCases.externalIssuer.description',
+      message:
+        'Trust JWTs issued by an identity provider or a second WordPress site. The rule selects the key and the claim that identifies the user for tokens with that iss.',
+    }),
+    code: `wp jwt rule add https://auth.example.com \\
+  --secret="$ISSUER_SECRET" \\
+  --login-by=email --login-by-parameter=email \\
+  --audience=wordpress-api
+wp jwt rule list`,
+  },
+  {
+    icon: faHeadset,
+    title: translate({id: 'ecosystem.cli.useCases.support.title', message: 'Support tickets'}),
+    description: translate({
+      id: 'ecosystem.cli.useCases.support.description',
+      message:
+        'A user reports being logged out on one device. Check their active refresh tokens and recent failures, then repeat the request with their identity to see the same response.',
+    }),
+    code: `wp jwt refresh-token list jane@example.com
+wp jwt log list --status=failure --per-page=10 \\
+  --user-id="$(wp user get jane@example.com --field=ID)"
+wp jwt call GET /wp/v2/users/me --as=jane@example.com`,
+  },
+  {
+    icon: faFileExport,
+    title: translate({id: 'ecosystem.cli.useCases.audit.title', message: 'Compliance audits'}),
+    description: translate({
+      id: 'ecosystem.cli.useCases.audit.description',
+      message:
+        'Export the whole audit log for the review period and record the signing key setup: algorithm, where the key is stored, and old keys still accepted after a rotation. No key is printed.',
+    }),
+    code: `wp jwt log list --all --format=csv > audit-$(date +%F).csv
+wp jwt key status --format=json > key-status.json
+wp jwt rule list --format=json`,
+  },
+  {
+    icon: faClone,
+    title: translate({id: 'ecosystem.cli.useCases.stagingClone.title', message: 'Staging copies of production'}),
+    description: translate({
+      id: 'ecosystem.cli.useCases.stagingClone.description',
+      message:
+        'After cloning the production database, make sure production tokens are rejected, OAuth logins and webhooks do not hit live services, and CORS goes back to the defaults.',
+    }),
+    code: `wp jwt key rotate --immediate --yes
+wp jwt integration disable google
+wp jwt webhook disable 0
+wp jwt config reset cors --yes`,
   },
 ];
 
@@ -313,16 +395,21 @@ const reference = [
   { cmd: 'wp jwt validate', desc: translate({id: 'ecosystem.cli.reference.validate', message: 'Verify signature, expiry, audience, user, and revocation'}) },
   { cmd: 'wp jwt revoke', desc: translate({id: 'ecosystem.cli.reference.revoke', message: 'Revoke a JWT and delete the user\'s refresh tokens'}) },
   { cmd: 'wp jwt revoke-all', desc: translate({id: 'ecosystem.cli.reference.revokeAll', message: 'Revoke every JWT and refresh token of a user'}) },
-  { cmd: 'wp jwt key generate | rotate', desc: translate({id: 'ecosystem.cli.reference.key', message: 'Print a new signing key, or replace the stored one'}) },
-  { cmd: 'wp jwt api-key create | list | revoke', desc: translate({id: 'ecosystem.cli.reference.apiKey', message: 'Manage API keys'}) },
+  { cmd: 'wp jwt refresh-token list', desc: translate({id: 'ecosystem.cli.reference.refreshToken', message: 'List a user\'s active refresh tokens (values are not shown)'}) },
+  { cmd: 'wp jwt key generate | status | rotate', desc: translate({id: 'ecosystem.cli.reference.key', message: 'Print a new signing key, show the key setup, or replace the stored key'}) },
+  { cmd: 'wp jwt api-key create | list | get | update | revoke | delete', desc: translate({id: 'ecosystem.cli.reference.apiKey', message: 'Manage API keys'}) },
   { cmd: 'wp jwt auth-code list | add | remove', desc: translate({id: 'ecosystem.cli.reference.authCode', message: 'Manage auth codes'}) },
-  { cmd: 'wp jwt config get | set | list | export | import', desc: translate({id: 'ecosystem.cli.reference.config', message: 'Read and change the settings'}) },
+  { cmd: 'wp jwt rule list | add | remove', desc: translate({id: 'ecosystem.cli.reference.rule', message: 'Manage JWT Rules'}) },
+  { cmd: 'wp jwt integration list | enable | disable', desc: translate({id: 'ecosystem.cli.reference.integration', message: 'Turn OAuth providers and 3rd-party integrations on or off'}) },
+  { cmd: 'wp jwt config get | set | list | export | import | reset', desc: translate({id: 'ecosystem.cli.reference.config', message: 'Read, change and reset the settings'}) },
   { cmd: 'wp jwt doctor', desc: translate({id: 'ecosystem.cli.reference.doctor', message: 'Versions, REST URLs, endpoint status, and configuration warnings'}) },
   { cmd: 'wp jwt security-report', desc: translate({id: 'ecosystem.cli.reference.securityReport', message: 'Security score (0-100, grade A-F) and findings'}) },
   { cmd: 'wp jwt explain-error', desc: translate({id: 'ecosystem.cli.reference.explainError', message: 'Meaning, HTTP status and related settings of an error code'}) },
   { cmd: 'wp jwt log list | analyze', desc: translate({id: 'ecosystem.cli.reference.log', message: 'Query and summarize the audit log'}) },
-  { cmd: 'wp jwt webhook list | test | logs', desc: translate({id: 'ecosystem.cli.reference.webhook', message: 'List webhooks, send a test call, read the call log'}) },
+  { cmd: 'wp jwt call', desc: translate({id: 'ecosystem.cli.reference.call', message: 'Call a REST endpoint over HTTP with a JWT'}) },
+  { cmd: 'wp jwt webhook list | add | remove | enable | disable | test | logs', desc: translate({id: 'ecosystem.cli.reference.webhook', message: 'Manage webhooks, send a test call, read the call log'}) },
   { cmd: 'wp jwt cleanup', desc: translate({id: 'ecosystem.cli.reference.cleanup', message: 'Run the daily cleanup job immediately'}) },
+  { cmd: 'wp jwt completion', desc: translate({id: 'ecosystem.cli.reference.completion', message: 'Print a bash or zsh tab completion script'}) },
 ];
 
 /* ── Page ───────────────────────────────────────────────────── */
@@ -389,7 +476,7 @@ export default function CliPage() {
             <div className={styles.highlightGrid}>
               {[
                 { icon: faPlug, text: translate({id: 'ecosystem.cli.highlights.builtIn', message: 'Part of the plugin since 4.3.0'}) },
-                { icon: faKey, text: translate({id: 'ecosystem.cli.highlights.commands', message: '30 commands in 18 groups'}) },
+                { icon: faKey, text: translate({id: 'ecosystem.cli.highlights.commands', message: '48 commands in 23 groups'}) },
                 { icon: faDesktop, text: translate({id: 'ecosystem.cli.highlights.formats', message: 'Table, JSON, CSV, and YAML output'}) },
                 { icon: faHeart, text: translate({id: 'ecosystem.cli.highlights.free', message: 'Free & open source'}) },
               ].map(({ icon, text }, i) => (
@@ -446,7 +533,7 @@ export default function CliPage() {
                 <h3 className={styles.requireTitle}><Translate id="ecosystem.cli.install.requirements">Requirements</Translate></h3>
                 <ul className={styles.requireList}>
                   {[
-                    ['Simple JWT Login', '4.3.0+'],
+                    ['Simple JWT Login', '4.3.1+'],
                     ['WP-CLI', translate({id: 'ecosystem.cli.install.req.anyStable', message: 'any recent stable'})],
                     ['General > CLI', translate({id: 'ecosystem.cli.install.req.enabled', message: 'enabled (default)'})],
                   ].map(([dep, ver]) => (

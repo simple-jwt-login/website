@@ -98,6 +98,8 @@ Example custom payload:
 
 Leave the field blank to use the default payload.
 
+Since version 4.3.1, webhooks with a JSON body (the default payload or a JSON template) are sent with `Content-Type: application/json`. Before 4.3.1 they were sent as `application/x-www-form-urlencoded`. A `Content-Type` header set in **Custom Headers** is still used as is.
+
 ---
 
 ## Webhook Logs

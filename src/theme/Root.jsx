@@ -2,6 +2,11 @@ import React from 'react';
 import Head from '@docusaurus/Head';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import CookieConsent from '@site/src/components/CookieConsent';
+import {config} from '@fortawesome/fontawesome-svg-core';
+import '@fortawesome/fontawesome-svg-core/styles.css';
+
+// Ship FontAwesome CSS in the bundle so SSR icons are sized before hydration (no giant-icon flash).
+config.autoAddCss = false;
 
 export default function Root({children}) {
   const {siteConfig} = useDocusaurusContext();

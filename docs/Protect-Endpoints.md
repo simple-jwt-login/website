@@ -75,6 +75,12 @@ Controls what happens to any endpoint that doesn't match any of the preceding ru
 | **Allow access - protect only the endpoints listed above** | All REST routes are public by default. Only endpoints matching a **JWT required** or **JWT + Roles** rule need a JWT. |
 | **Require a valid JWT - keep only the endpoints listed above public** | All REST routes require a JWT by default. Only endpoints matching a **Public** rule stay public. |
 
+### REST API index
+
+Since version 4.3.1, the REST API index (`/wp-json/`, the discovery endpoint that lists the available routes) is not blocked unless a rule targets it, also when the **Default Action** is **Require a valid JWT**.
+
+To keep the index protected, add an endpoint rule for `/wp-json/` with Type **JWT required** or **JWT + Roles**. This rule matches the index only, never the other routes.
+
 ---
 
 ## Example Configurations

@@ -4247,7 +4247,43 @@
     "message": "Partner API keys"
   },
   "ecosystem.cli.useCases.partners.description": {
-    "message": "Create a read-only key with an expiration date for an integration, track its last use, and revoke it when the contract ends."
+    "message": "Create a read-only key with an expiration date for an integration, track its last use, extend it when the contract is renewed, and revoke it when it ends."
+  },
+  "ecosystem.cli.useCases.smokeTest.title": {
+    "message": "Post-deploy smoke tests"
+  },
+  "ecosystem.cli.useCases.smokeTest.description": {
+    "message": "Call protected endpoints as a real user through the web server, so CORS, JWT Rules and endpoint protection are tested too. A non-2xx response exits with 1 and fails the step."
+  },
+  "ecosystem.cli.useCases.webhooks.title": {
+    "message": "Webhooks from provisioning"
+  },
+  "ecosystem.cli.useCases.webhooks.description": {
+    "message": "Register the CRM or analytics webhook in the setup script, enable webhooks, and send a test call. The test fails on a non-2xx response, so a wrong URL or token is caught before real logins."
+  },
+  "ecosystem.cli.useCases.externalIssuer.title": {
+    "message": "Accept tokens from another issuer"
+  },
+  "ecosystem.cli.useCases.externalIssuer.description": {
+    "message": "Trust JWTs issued by an identity provider or a second WordPress site. The rule selects the key and the claim that identifies the user for tokens with that iss."
+  },
+  "ecosystem.cli.useCases.support.title": {
+    "message": "Support tickets"
+  },
+  "ecosystem.cli.useCases.support.description": {
+    "message": "A user reports being logged out on one device. Check their active refresh tokens and recent failures, then repeat the request with their identity to see the same response."
+  },
+  "ecosystem.cli.useCases.audit.title": {
+    "message": "Compliance audits"
+  },
+  "ecosystem.cli.useCases.audit.description": {
+    "message": "Export the whole audit log for the review period and record the signing key setup: algorithm, where the key is stored, and old keys still accepted after a rotation. No key is printed."
+  },
+  "ecosystem.cli.useCases.stagingClone.title": {
+    "message": "Staging copies of production"
+  },
+  "ecosystem.cli.useCases.stagingClone.description": {
+    "message": "After cloning the production database, make sure production tokens are rejected, OAuth logins and webhooks do not hit live services, and CORS goes back to the defaults."
   },
   "ecosystem.cli.reference.setup": {
     "message": "Generate a signing key if there is none and enable /auth"
@@ -4274,7 +4310,7 @@
     "message": "Revoke every JWT and refresh token of a user"
   },
   "ecosystem.cli.reference.key": {
-    "message": "Print a new signing key, or replace the stored one"
+    "message": "Print a new signing key, show the key setup, or replace the stored key"
   },
   "ecosystem.cli.reference.apiKey": {
     "message": "Manage API keys"
@@ -4283,7 +4319,7 @@
     "message": "Manage auth codes"
   },
   "ecosystem.cli.reference.config": {
-    "message": "Read and change the settings"
+    "message": "Read, change and reset the settings"
   },
   "ecosystem.cli.reference.doctor": {
     "message": "Versions, REST URLs, endpoint status, and configuration warnings"
@@ -4298,7 +4334,22 @@
     "message": "Query and summarize the audit log"
   },
   "ecosystem.cli.reference.webhook": {
-    "message": "List webhooks, send a test call, read the call log"
+    "message": "Manage webhooks, send a test call, read the call log"
+  },
+  "ecosystem.cli.reference.refreshToken": {
+    "message": "List a user's active refresh tokens (values are not shown)"
+  },
+  "ecosystem.cli.reference.rule": {
+    "message": "Manage JWT Rules"
+  },
+  "ecosystem.cli.reference.integration": {
+    "message": "Turn OAuth providers and 3rd-party integrations on or off"
+  },
+  "ecosystem.cli.reference.call": {
+    "message": "Call a REST endpoint over HTTP with a JWT"
+  },
+  "ecosystem.cli.reference.completion": {
+    "message": "Print a bash or zsh tab completion script"
   },
   "ecosystem.cli.reference.cleanup": {
     "message": "Run the daily cleanup job immediately"
@@ -4337,7 +4388,7 @@
     "message": "Part of the plugin since 4.3.0"
   },
   "ecosystem.cli.highlights.commands": {
-    "message": "30 commands in 18 groups"
+    "message": "48 commands in 23 groups"
   },
   "ecosystem.cli.highlights.formats": {
     "message": "Table, JSON, CSV, and YAML output"
