@@ -10,7 +10,19 @@ author_url: https://github.com/nicumicle
 
 Available since version 4.3.2. **Security > Permissions** limits what users can do through the plugin endpoints, based on their WordPress role. Every rule is off by default.
 
-A refused request answers HTTP `403` with an [error code](./Error-Codes.md) from `134` to `140`.
+A refused request answers HTTP `403` with an [error code](./Error-Codes.md) from `134` to `140`:
+
+```json
+{
+  "success": false,
+  "data": {
+    "message": "This user is not allowed to authenticate.",
+    "error_code": 134
+  }
+}
+```
+
+The rules are checked when the action happens. Changing a rule does not revoke JWTs, refresh tokens or API keys issued earlier.
 
 ## Role rules
 
@@ -25,7 +37,16 @@ Each action has its own rule card:
 | Who can create personal API keys | [`POST /api-keys`](./API-Keys.md), **My API Keys** page | The key is not created and the create form is hidden. Existing keys keep working. | `138` |
 | Who can log in with OAuth | [OAuth](./integrations/OAuth/index.md) login button and `/oauth/token` | For a new user, the role new users get is checked before the user is created, so a refused user is never created. | `139` |
 
-The rule checks the user the action applies to: the user that logs in for **get a JWT**, **auto-login** and **OAuth**, the account being reset or deleted for **reset password** and **delete user**, and the current user for **API keys**.
+The rule checks the user the action applies to: the user that logs in for **get a JWT**, **auto-login** and **OAuth**, the account being reset or deleted for **reset password** and **delete user**, and the current user for **API keys** (keys are always created for the current user).
+
+Endpoints that do more than one action check every rule involved:
+
+| Flow | Rules checked |
+|------|---------------|
+| OAuth login button (WordPress session) | Who can log in with OAuth, allowed IPs per role |
+| OAuth `/oauth/token` (returns a JWT) | Who can log in with OAuth, who can get a JWT, allowed IPs per role |
+| Two-factor verify | Who can get a JWT, allowed IPs per role, and who can log in with OAuth when the challenge started from an OAuth login. The role is checked again, in case it changed since the challenge was sent. |
+| [Register](./Register-User.md) | Who can get a JWT (for the `jwt` in the response) and who can use auto-login (for "force login after register"), each with allowed IPs per role. A refusal never fails the registration. |
 
 ### Rule settings
 
@@ -52,7 +73,13 @@ The JWT lifetime applies only to JWTs with the `exp` claim (**Authentication > J
 
 A user with several roles gets the shortest lifetime of its roles. A role without a value counts as the global lifetime, so a per-role value longer than the global one applies only to users whose roles all have a longer value.
 
+An empty field, or `0` saved through the settings API, means the global lifetime for that role.
+
 When **Enable lifetimes per role** is off, every user gets the global lifetimes.
+
+:::note
+After a key rotation ([`wp jwt key rotate`](./integrations/CLI.md#wp-jwt-key)), the old signing key is kept for the longest JWT lifetime any role can get, so a JWT with a longer per-role lifetime stays valid until it expires.
+:::
 
 ## Allowed IPs per role
 
@@ -60,7 +87,9 @@ A list of allowed client IPs for each role, in the same format as the other allo
 
 The client IP must be in the list of **every** role of the user that has a list. The global allowed IPs still apply.
 
-Checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login, after the password check. A refused request gets error code `140`.
+Checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login, after the password check. A refused request gets error code `140`. On registration, a refused IP only leaves out the `jwt` and skips "force login after register". For a new OAuth user, the roles new users get are checked before the user is created.
+
+When the client IP cannot be read, a user with a role that has a list is refused.
 
 When **Enable allowed IPs per role** is off, the lists are ignored.
 
@@ -82,6 +111,16 @@ add_filter('simple_jwt_login_user_can', function ($allowed, $action, $user) {
 `$action` is `get_jwt`, `autologin`, `reset_password`, `delete_user`, `api_keys` or `oauth`. `$user` is `null` for a new OAuth user that is not created yet.
 
 The filter does not apply to token lifetimes or allowed IPs per role.
+
+## WP-CLI
+
+| Command | Permissions applied |
+|---------|---------------------|
+| `wp jwt login`, `wp jwt refresh` | Who can get a JWT and allowed IPs per role, like `/auth` and `/auth/refresh`. WP-CLI has no client IP, so a user with a role that has an IP list is refused. |
+| `wp jwt api-key create` | Who can create personal API keys, checked for the key owner. |
+| `wp jwt generate` | No role rule or IP list (the command is for administrators with shell access). The JWT gets the per-role lifetime, unless `--ttl` is passed. |
+
+See the [WP-CLI commands](./integrations/CLI.md).
 
 ## Settings keys
 
