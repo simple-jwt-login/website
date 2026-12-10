@@ -13,27 +13,28 @@ Enable hooks first
 
 ## Quick Reference[​](#quick-reference "Direct link to Quick Reference")
 
-| Hook                                                                                                              | Type   | Triggered                                           |
-| ----------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------- |
-| [`simple_jwt_login_before_endpoint`](#simple_jwt_login_before_endpoint)                                           | action | Before any endpoint is processed                    |
-| [`simple_jwt_login_login_hook`](#simple_jwt_login_login_hook)                                                     | action | After a user logs in                                |
-| [`simple_jwt_login_redirect_hook`](#simple_jwt_login_redirect_hook)                                               | action | Before the post-login redirect                      |
-| [`simple_jwt_login_register_hook`](#simple_jwt_login_register_hook)                                               | action | After a new user is created                         |
-| [`simple_jwt_login_delete_user_hook`](#simple_jwt_login_delete_user_hook)                                         | action | After a user is deleted                             |
-| [`simple_jwt_login_jwt_payload_auth`](#simple_jwt_login_jwt_payload_auth)                                         | filter | Before the JWT is signed on `/auth`                 |
-| [`simple_jwt_login_no_redirect_message`](#simple_jwt_login_no_redirect_message)                                   | filter | Before the no-redirect response on `/autologin`     |
-| [`simple_jwt_login_reset_password_custom_email_template`](#simple_jwt_login_reset_password_custom_email_template) | filter | Before the reset-password email is sent             |
-| [`simple_jwt_login_response_auth_user`](#simple_jwt_login_response_auth_user)                                     | filter | Before the `/auth` response is returned             |
-| [`simple_jwt_login_response_register_user`](#simple_jwt_login_response_register_user)                             | filter | Before the register response is returned            |
-| [`simple_jwt_login_response_delete_user`](#simple_jwt_login_response_delete_user)                                 | filter | Before the delete-user response is returned         |
-| [`simple_jwt_login_response_refresh_token`](#simple_jwt_login_response_refresh_token)                             | filter | Before the refresh-token response is returned       |
-| [`simple_jwt_login_response_send_reset_password`](#simple_jwt_login_response_send_reset_password)                 | filter | Before the send-reset-password response is returned |
-| [`simple_jwt_login_response_change_user_password`](#simple_jwt_login_response_change_user_password)               | filter | Before the change-password response is returned     |
-| [`simple_jwt_login_response_revoke_token`](#simple_jwt_login_response_revoke_token)                               | filter | Before the revoke-token response is returned        |
-| [`simple_jwt_login_response_validate_token`](#simple_jwt_login_response_validate_token)                           | filter | Before the validate-token response is returned      |
-| [`simple_jwt_login_generate_payload`](#simple_jwt_login_generate_payload)                                         | filter | Before a JWT payload is generated (any endpoint)    |
-| [`simple_jwt_login_response_2fa_challenge`](#simple_jwt_login_response_2fa_challenge)                             | filter | Before the 2FA challenge response is returned       |
-| [`simple_jwt_login_response_2fa_verify`](#simple_jwt_login_response_2fa_verify)                                   | filter | Before the 2FA verify response is returned          |
+| Hook                                                                                                              | Type   | Triggered                                                                 |
+| ----------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------- |
+| [`simple_jwt_login_before_endpoint`](#simple_jwt_login_before_endpoint)                                           | action | Before any endpoint is processed                                          |
+| [`simple_jwt_login_login_hook`](#simple_jwt_login_login_hook)                                                     | action | After a user logs in                                                      |
+| [`simple_jwt_login_redirect_hook`](#simple_jwt_login_redirect_hook)                                               | action | Before the post-login redirect                                            |
+| [`simple_jwt_login_register_hook`](#simple_jwt_login_register_hook)                                               | action | After a new user is created                                               |
+| [`simple_jwt_login_delete_user_hook`](#simple_jwt_login_delete_user_hook)                                         | action | After a user is deleted                                                   |
+| [`simple_jwt_login_jwt_payload_auth`](#simple_jwt_login_jwt_payload_auth)                                         | filter | Before the JWT is signed on `/auth`                                       |
+| [`simple_jwt_login_no_redirect_message`](#simple_jwt_login_no_redirect_message)                                   | filter | Before the no-redirect response on `/autologin`                           |
+| [`simple_jwt_login_reset_password_custom_email_template`](#simple_jwt_login_reset_password_custom_email_template) | filter | Before the reset-password email is sent                                   |
+| [`simple_jwt_login_response_auth_user`](#simple_jwt_login_response_auth_user)                                     | filter | Before the `/auth` response is returned                                   |
+| [`simple_jwt_login_response_register_user`](#simple_jwt_login_response_register_user)                             | filter | Before the register response is returned                                  |
+| [`simple_jwt_login_response_delete_user`](#simple_jwt_login_response_delete_user)                                 | filter | Before the delete-user response is returned                               |
+| [`simple_jwt_login_response_refresh_token`](#simple_jwt_login_response_refresh_token)                             | filter | Before the refresh-token response is returned                             |
+| [`simple_jwt_login_response_send_reset_password`](#simple_jwt_login_response_send_reset_password)                 | filter | Before the send-reset-password response is returned                       |
+| [`simple_jwt_login_response_change_user_password`](#simple_jwt_login_response_change_user_password)               | filter | Before the change-password response is returned                           |
+| [`simple_jwt_login_response_revoke_token`](#simple_jwt_login_response_revoke_token)                               | filter | Before the revoke-token response is returned                              |
+| [`simple_jwt_login_response_validate_token`](#simple_jwt_login_response_validate_token)                           | filter | Before the validate-token response is returned                            |
+| [`simple_jwt_login_generate_payload`](#simple_jwt_login_generate_payload)                                         | filter | Before a JWT payload is generated (any endpoint)                          |
+| [`simple_jwt_login_user_can`](#simple_jwt_login_user_can)                                                         | filter | After the [Permissions](/docs/permissions.md) role rules decide an action |
+| [`simple_jwt_login_response_2fa_challenge`](#simple_jwt_login_response_2fa_challenge)                             | filter | Before the 2FA challenge response is returned                             |
+| [`simple_jwt_login_response_2fa_verify`](#simple_jwt_login_response_2fa_verify)                                   | filter | Before the 2FA verify response is returned                                |
 
 ***
 
@@ -266,6 +267,36 @@ Fires before the JWT payload is generated on any endpoint (not just `/auth`). Us
 | `$user`    | `WP_User` | The user for whom the token is being generated |
 
 **Returns:** `array` - the modified payload.
+
+***
+
+### `simple_jwt_login_user_can`[​](#simple_jwt_login_user_can "Direct link to simple_jwt_login_user_can")
+
+Available since version 4.3.2. Fires after the [Security > Permissions](/docs/permissions.md) role rules decide if a user may do an action. Return `false` to refuse or `true` to allow, whatever the rules decided. A refused action answers `403` with the error code of that action (`134`-`139`).
+
+| Parameter  | Type            | Description                                                                    |
+| ---------- | --------------- | ------------------------------------------------------------------------------ |
+| `$allowed` | `bool`          | The result of the role rules (`true` when the rule is off)                     |
+| `$action`  | `string`        | `get_jwt`, `autologin`, `reset_password`, `delete_user`, `api_keys` or `oauth` |
+| `$user`    | `WP_User\|null` | The user, or `null` for a new OAuth user that is not created yet               |
+
+**Returns:** `bool` - whether the action is allowed.
+
+```
+add_filter('simple_jwt_login_user_can', function ($allowed, $action, $user) {
+
+    if ($action === 'delete_user' && $user instanceof WP_User && $user->ID === 1) {
+
+        return false;
+
+    }
+
+
+
+    return $allowed;
+
+}, 10, 3);
+```
 
 ***
 

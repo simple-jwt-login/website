@@ -380,6 +380,8 @@ Default: **60 minutes**.
 
 Set to `0` to disable expiry (not recommended for production).
 
+To set a different JWT and refresh token lifetime for some roles, use [Token lifetime per role](/docs/permissions.md#token-lifetime-per-role).
+
 ***
 
 ### Audience (aud)[​](#audience-aud "Direct link to Audience (aud)")

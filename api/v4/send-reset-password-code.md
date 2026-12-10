@@ -14,6 +14,8 @@ Sends a one-time reset code to the user's registered email address. The code mus
 
 An email that does not belong to a WordPress user gets the same `200` answer as one that does (nothing is sent), so the endpoint can not be used to find which emails have an account. Exception: the `simple_jwt_login_response_send_reset_password` filter and the reset password webhooks run only for real users. When they change the response or add a delay, callers can tell which emails exist.
 
+A user whose role the "Whose password can be reset by API" permission refuses gets the same answer as an unknown email: no code is created and nothing is sent.
+
 **Flow**
 
 1. Call `POST /user/reset_password` with `email` (and `AUTH_KEY` if required).

@@ -652,6 +652,12 @@ Released version 4.3.1 - new WP-CLI commands (call, rule, integration, completio
 
 - [New Plugin Release 4.3.1](/releases/simple-jwt-login-release-4.3.1.md): Released version 4.3.1 - new WP-CLI commands (call, rule, integration, completion), a REST API index change in Protect Endpoints, and webhook and key rotation fixes
 
+### simple-jwt-login-release-4.3.2
+
+Released version 4.3.2 - new Security > Permissions page with per-role rules, token lifetime and allowed IPs per role, plus settings save, IPv6 and audit log fixes
+
+- [New Plugin Release 4.3.2](/releases/simple-jwt-login-release-4.3.2.md): Released version 4.3.2 - new Security > Permissions page with per-role rules, token lifetime and allowed IPs per role, plus settings save, IPv6 and audit log fixes
+
 ## security
 
 How to report a vulnerability in Simple JWT Login, which versions get security fixes, and the history of security releases for the WordPress JWT plugin.
@@ -1083,6 +1089,12 @@ Connect Simple JWT Login with WPGraphQL, Two-Factor, Force Login, WooCommerce, a
 Embed personalized, one-click magic-link logins in MailPoet email campaigns with the Simple JWT Login MailPoet add-on.
 
 - [MailPoet Magic Link Autologin](/docs/mailpoet.md): Embed personalized, one-click magic-link logins in MailPoet email campaigns with the Simple JWT Login MailPoet add-on.
+
+### permissions
+
+Restrict by WordPress role who can get a JWT, auto-login, reset a password, be deleted, create API keys or log in with OAuth, plus token lifetime and allowed IPs per role.
+
+- [Per-Role Permissions for JWT Login](/docs/permissions.md): Restrict by WordPress role who can get a JWT, auto-login, reset a password, be deleted, create API keys or log in with OAuth, plus token lifetime and allowed IPs per role.
 
 ### protect-endpoints
 
@@ -5277,19 +5289,19 @@ Free and open-source, forever.
 
 [feature](/releases/tags/feature)[bugfix](/releases/tags/bugfix)
 
-## [New Plugin Release 4.3.1](/releases/simple-jwt-login-release-4.3.1.md)
+## [New Plugin Release 4.3.2](/releases/simple-jwt-login-release-4.3.2.md)
 
-December 2, 2026 · 
+December 9, 2026 · 
 
 <!-- -->
 
 4 min read
 
-Released version 4.3.1 - new WP-CLI commands (call, rule, integration, completion), a REST API index change in Protect Endpoints, and webhook and key rotation fixes
+Released version 4.3.2 - new Security > Permissions page with per-role rules, token lifetime and allowed IPs per role, plus settings save, IPv6 and audit log fixes
 
 ![Nicu Micle](https://github.com/nicumicle.png)Nicu Micle
 
-[Read more →](/releases/simple-jwt-login-release-4.3.1.md)
+[Read more →](/releases/simple-jwt-login-release-4.3.2.md)
 
 
 ---
@@ -8766,6 +8778,93 @@ If you encounter any issues after updating, please open an [issue](https://githu
 
 ---
 
+# New Plugin Release 4.3.2
+
+December 9, 2026 ·
+
+<!-- -->
+
+4 min read
+
+[![Nicu Micle](https://github.com/nicumicle.png)](/releases/authors/nicumicle)
+
+[Nicu Micle](/releases/authors/nicumicle)
+
+Creator of Simple JWT Login
+
+[](https://x.com/nicumicle "X")[](https://github.com/nicumicle "GitHub")
+
+The version `4.3.2` has been released today on [WordPress](https://wordpress.org/plugins/simple-jwt-login).
+
+This release adds the **Security > Permissions** page: per-role rules for getting a JWT, auto-login, password reset, user deletion, personal API keys and OAuth, plus token lifetime and allowed IPs per role. Every rule is off by default.
+
+## New Features[​](#new-features "Direct link to New Features")
+
+### Security > Permissions[​](#security--permissions "Direct link to Security > Permissions")
+
+Each rule card has its own switch, a mode (**Deny selected roles** or **Allow only selected roles**), the roles, picked from a searchable list of the site's roles, and **Block users with no role**. A role that does not exist is refused on save. Refused requests get HTTP `403`:
+
+| Rule                               | Applies to                                                                                                                                                   | Error code |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| Who can get a JWT                  | `/auth`, `/auth/refresh`, two-factor verify, OAuth token endpoint. Registration still succeeds, the response has no `jwt`. JWTs issued earlier keep working. | `134`      |
+| Who can use auto-login             | `/autologin`, before a WordPress session is created. With "force login after register", a refused user is registered but not logged in.                      | `135`      |
+| Whose password can be reset by API | Changing the password. Sending the code answers like an unknown email, without creating a code.                                                              | `136`      |
+| Who can be deleted by API          | `DELETE /users`. Nothing is deleted.                                                                                                                         | `137`      |
+| Who can create personal API keys   | `POST /api-keys`. **My API Keys** hides the create form. Existing keys keep working.                                                                         | `138`      |
+| Who can log in with OAuth          | Both OAuth flows. For a new user, the role new users get is checked before the user is created.                                                              | `139`      |
+
+See [Permissions](/docs/permissions.md) and [Error Codes](/docs/error-codes.md).
+
+### Token lifetime per role[​](#token-lifetime-per-role "Direct link to Token lifetime per role")
+
+A shorter or longer JWT and refresh token lifetime per role, at most `525600` minutes (one year). A user with several roles gets the shortest one, and a role without a value counts as the global lifetime. See [Token lifetime per role](/docs/permissions.md#token-lifetime-per-role).
+
+### Allowed IPs per role[​](#allowed-ips-per-role "Direct link to Allowed IPs per role")
+
+The client IP must be in the list of every role of the user that has a list. Same format as the other IP lists, with `*` wildcards. Checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login, after the password check (error code `140`). See [Allowed IPs per role](/docs/permissions.md#allowed-ips-per-role).
+
+The lifetime and IP cards show a row only for the roles you add, so sites with many roles keep a short settings page.
+
+### `simple_jwt_login_user_can` filter[​](#simple_jwt_login_user_can-filter "Direct link to simple_jwt_login_user_can-filter")
+
+Overrides the role rules. Receives `$allowed`, `$action` and `$user` (a `WP_User`, or `null` for a new OAuth user that is not created yet). Enable it under **Hooks**. See [`simple_jwt_login_user_can`](/docs/hooks.md#simple_jwt_login_user_can).
+
+```
+add_filter('simple_jwt_login_user_can', function ($allowed, $action, $user) {
+
+    if ($action === 'delete_user' && $user instanceof WP_User && $user->ID === 1) {
+
+        return false;
+
+    }
+
+
+
+    return $allowed;
+
+}, 10, 3);
+```
+
+The settings are stored under `permissions.*`. Invalid values report settings errors `24001` to `24004`. AI agents can change them only when **Allow changing roles** is on in [AI Abilities](/docs/integrations/third-party/ai-abilities.md).
+
+## Bug Fixes[​](#bug-fixes "Direct link to Bug Fixes")
+
+* Settings page: a save with more fields than PHP's `max_input_vars` is now refused with an error, instead of resetting the settings PHP dropped to their defaults.
+* Allowed IP lists match an IPv6 address in any notation (for example `2001:DB8::1` and `2001:db8:0:0:0:0:0:1`). Before, only the exact text the server reported matched.
+* Audit log: a failed `/auth/refresh` is now logged with the user ID when the user is known (from the refresh token or a revoked JWT), instead of always without a user. Unknown or invalid tokens are still logged without a user.
+
+***
+
+If you encounter any issues after updating, please open an [issue](https://github.com/nicumicle/simple-jwt-login/issues) on GitHub.
+
+**Tags:**
+
+* [feature](/releases/tags/feature)
+* [bugfix](/releases/tags/bugfix)
+
+
+---
+
 # Security
 
 Simple JWT Login handles logins and tokens, so security fixes come first. This page explains how to report a vulnerability, which versions get fixes, and what changed in past security releases.
@@ -9899,7 +9998,7 @@ Validates the supplied JWT, resolves the matching WordPress user, and redirects 
 * `Authorization: Bearer <token>` header (when enabled in plugin General Settings)
 * Cookie or session (when enabled in plugin General Settings)
 
-A header, cookie, or session JWT is ignored on cross-site requests (`Sec-Fetch-Site: cross-site`, or an `Origin` / `Referer` naming another site) to prevent CSRF. Cross-origin browser apps must be listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only, never the cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.
+A header, cookie, or session JWT is ignored on cross-site requests (`Sec-Fetch-Site: cross-site`, or an `Origin` / `Referer` naming another site) to prevent CSRF. Cross-origin browser apps must be listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only. It never trusts the cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.
 
 **Success behaviour** The response is an HTTP redirect (302) to the WordPress home URL or the custom `redirectUrl`. The browser session is authenticated as the resolved user.
 
@@ -9949,6 +10048,10 @@ Forbidden. One of:
 
 * Auto-login is disabled in the plugin settings (`error_code` 26).
 * The client IP address is not on the allow-list (`error_code` 28).
+* The user's role may not use auto-login ("Who can use auto-login" permission, `error_code` 135). No WordPress session is created.
+* The client IP address is not in the "Allowed IPs per role" list of every role of the user that has a list (`error_code` 140).
+
+With "Redirect on fail" set, these errors redirect there instead.
 
 The WordPress user identified by the JWT payload could not be found (`error_code` 24).
 
@@ -10005,7 +10108,10 @@ Unauthorized. One of:
 * The JWT is a 2FA interim token: finish the `/auth/2fa` step first (`error_code` 110).
 * The JWT does not contain the claim configured as "JWT login by" parameter (`error_code` 29, 30).
 
-Forbidden. Password reset is disabled in the plugin settings (`error_code` 56).
+Forbidden. One of:
+
+* Password reset is disabled in the plugin settings (`error_code` 56).
+* The user's role may not change the password through this endpoint with a code or a JWT ("Whose password can be reset by API" permission, `error_code` 136). The password is not changed.
 
 Unprocessable entity. One of:
 
@@ -10032,7 +10138,7 @@ POST
 
 Generates a new API key for the authenticated WordPress user. The full key value (`sjl_` prefix + 32 hex characters) is returned **only in this response** - it cannot be retrieved again. Store it securely immediately.
 
-**Permissions** One or more of: `read`, `create`, `update`, `delete`. These map to the HTTP methods the key may be used to authenticate: GET, POST, PUT/PATCH, and DELETE respectively. Non-administrators can only grant permissions they have themselves: `read` needs `read`, `create` / `update` need `edit_posts`, `delete` needs `delete_posts`.
+**Permissions** One or more of: `read`, `create`, `update`, `delete`. These map to GET, POST, PUT/PATCH, and DELETE respectively (the HTTP methods the key may be used to authenticate). Non-administrators can only grant permissions they have themselves: `read` needs `read`, `create` / `update` need `edit_posts`, `delete` needs `delete_posts`.
 
 **Requirements**
 
@@ -10057,11 +10163,10 @@ WordPress core error: the `application/json` body is not valid JSON (for example
 
 WordPress core error: the request is not authenticated (no logged-in session with a valid `X-WP-Nonce`, and no valid JWT in the header or cookie). The plugin is not called.
 
-Forbidden (`error_code` 84). One of:
+Forbidden. One of:
 
-* The user is not logged in.
-* The user does not own this API key and is not an administrator.
-* A non-administrator tries to grant a permission they do not have.
+* The user is not logged in, or a non-administrator tries to grant a permission they do not have (`error_code` 84).
+* The user's role may not create API keys ("Who can create personal API keys" permission, `error_code` 138). Keys created before keep working.
 
 Unprocessable entity. One of:
 
@@ -10188,6 +10293,7 @@ Forbidden. One of:
 
 * User deletion is disabled in the plugin settings (`error_code` 39).
 * The client IP address is not on the allow-list (`error_code` 41).
+* The user's role may not be deleted ("Who can be deleted by API" permission, `error_code` 137). Nothing is deleted.
 
 The WordPress user identified by the JWT payload could not be found (`error_code` 24).
 
@@ -10210,7 +10316,7 @@ POST
 
 Validates the user's WordPress credentials and returns a signed JWT. An optional refresh token is also returned when the refresh-token feature is enabled in the plugin settings.
 
-**Credentials** Supply one of `email`, `username` or `login` (username or email). When several are sent, `username` wins over `email`, and `email` wins over `login`. Plus one of:
+**Credentials** Supply one of `email`, `username`, or `login` (username or email). When more than one is sent, `username` wins over `email`, and `email` wins over `login`. Plus one of:
 
 * `password` - plaintext password, verified with `wp_authenticate()`, so the `authenticate` / `wp_authenticate_user` filters of login protection plugins (lockouts, blocked users) apply. Application passwords are not accepted.
 * `password_hash` - the hashed password as stored in the WordPress database (must be enabled in the plugin settings)
@@ -10252,6 +10358,8 @@ Forbidden. One of:
 
 * Authentication is disabled in the plugin settings (`error_code` 45).
 * The client IP address is not on the allow-list configured in the plugin settings (`error_code` 41).
+* The credentials are correct, but the "Who can get a JWT" permission is on and the user's role may not get a JWT: in "deny" mode the role is listed, in "allow" mode it is not, or the user has no role on the site and users without a role are blocked (`error_code` 134). Checked before any Two-Factor challenge.
+* The credentials are correct, but "Allowed IPs per role" is on and the client IP address is not in the list of every role of the user that has a list (`error_code` 140). Checked before any Two-Factor challenge.
 
 Unprocessable entity. One of:
 
@@ -10350,6 +10458,8 @@ Auth codes, IP allow-lists and the "Authentication enabled" setting do not apply
 
 If the OAuth identity matches an existing WordPress user (by email), the user is logged in. If no match is found and "Register on OAuth login" is enabled, a new user is created automatically. On failure the browser is redirected to the WordPress login page.
 
+When the "Who can log in with OAuth" permission refuses the user's role (for a new user: the role of new users, checked before the user is created), or "Allowed IPs per role" refuses the client IP address, nobody is logged in or created and the browser is redirected to the login page with the error message (also written to the audit log).
+
 > **Note**: this endpoint is designed for browser redirect callbacks (OAuth consent screen `redirect_uri`). To obtain a JWT programmatically, use `POST /oauth/token` instead.
 
 ## Request[​](#request "Direct link to request")
@@ -10437,6 +10547,8 @@ Forbidden. One of:
 
 * The requested OAuth provider is not enabled in the plugin settings (`error_code` 70).
 * The account email is not verified, for Auth0 (`error_code` 111), GitHub (`error_code` 112), Google `id_token` (`error_code` 119).
+* The user's role may not log in with OAuth ("Who can log in with OAuth" permission, `error_code` 139) or may not get a JWT ("Who can get a JWT" permission, `error_code` 134). For a new user, the role of new users is checked before the user is created. Checked before any Two-Factor challenge.
+* The client IP address is not in the "Allowed IPs per role" list of every role of the user that has a list (`error_code` 140).
 
 The identity email matches no WordPress user and "Register on OAuth login" is off (`error_code` 74 Google, 80 Auth0, 100 Facebook, 104 GitHub).
 
@@ -10460,7 +10572,7 @@ POST
 /auth/refresh
 ```
 
-Exchanges a valid refresh token for a new JWT (and a new refresh token). The original refresh token is single-use: when several requests send the same token at once, only one of them gets a new JWT, the others answer "Invalid refresh token."
+Exchanges a valid refresh token for a new JWT (and a new refresh token). The original refresh token is single-use: when two or more requests send the same token at once, only one of them gets a new JWT, the others answer "Invalid refresh token."
 
 **Requirements**
 
@@ -10499,6 +10611,8 @@ Forbidden. One of:
 * The refresh-token feature is disabled in the plugin settings (`error_code` 81).
 * Authentication is disabled in the plugin settings (`error_code` 45).
 * The client IP address is not on the allow-list (`error_code` 41).
+* The user's role may no longer get a JWT ("Who can get a JWT" permission, `error_code` 134). The refresh token is not used up.
+* The client IP address is not in the "Allowed IPs per role" list of every role of the user that has a list (`error_code` 140). The refresh token is not used up.
 
 Unprocessable entity. One of:
 
@@ -10700,6 +10814,8 @@ Sends a one-time reset code to the user's registered email address. The code mus
 
 An email that does not belong to a WordPress user gets the same `200` answer as one that does (nothing is sent), so the endpoint can not be used to find which emails have an account. Exception: the `simple_jwt_login_response_send_reset_password` filter and the reset password webhooks run only for real users. When they change the response or add a delay, callers can tell which emails exist.
 
+A user whose role the "Whose password can be reset by API" permission refuses gets the same answer as an unknown email: no code is created and nothing is sent.
+
 **Flow**
 
 1. Call `POST /user/reset_password` with `email` (and `AUTH_KEY` if required).
@@ -10737,7 +10853,7 @@ Internal server error, for example, WordPress could not send the reset email. Th
 
 ---
 
-Version: 4.3.1
+Version: 4.3.2
 
 # Simple-JWT-Login
 
@@ -10906,7 +11022,7 @@ GET
 
 Verifies the JWT signature, checks expiry and revocation status, and returns the decoded token information together with the matching WordPress user profile and roles.
 
-**Audience** When an expected audience is configured (plugin setting `authorization.aud`, or the `audience` of the JWT Rule the token matches), the JWT `aud` claim (a string or a list) must contain it. Otherwise this and every other JWT endpoint answers `401` with `error_code` 130. JWTs from `/auth`, `/auth/refresh`, register and OAuth carry the plugin audience when it is set.
+**Audience** When an expected audience is configured (plugin setting `authorization.aud`, or the `audience` of the JWT Rule the token matches), the JWT `aud` claim (a string or a list) must contain it. Otherwise this and every other JWT endpoint answers `401` with `error_code` 130. JWTs from `/auth`, `/auth/refresh`, register, and OAuth carry the plugin audience when it is set.
 
 **JWT delivery** The JWT can be passed via:
 
@@ -10914,7 +11030,7 @@ Verifies the JWT signature, checks expiry and revocation status, and returns the
 * `Authorization: Bearer <token>` header (when enabled in plugin General Settings)
 * Cookie or session (when enabled in plugin General Settings)
 
-A header, cookie, or session JWT is ignored on cross-site requests (`Sec-Fetch-Site: cross-site`, or an `Origin` / `Referer` naming another site) to prevent CSRF. Cross-origin browser apps must be listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only, never the cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.
+A header, cookie, or session JWT is ignored on cross-site requests (`Sec-Fetch-Site: cross-site`, or an `Origin` / `Referer` naming another site) to prevent CSRF. Cross-origin browser apps must be listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only. It never trusts the cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.
 
 **Requirements**
 
@@ -11086,6 +11202,8 @@ Forbidden. One of:
 
 * Authentication is disabled in the plugin settings (`error_code` 45).
 * The Two-Factor Authentication plugin is not active (`error_code` 105).
+* The user's role may not get a JWT ("Who can get a JWT" permission, `error_code` 134). The interim JWT is used up.
+* The client IP address is not in the "Allowed IPs per role" list of every role of the user that has a list (`error_code` 140). The interim JWT is used up.
 
 The WordPress user referenced by the interim JWT could not be found (`error_code` 24).
 
@@ -12281,6 +12399,8 @@ How long (in minutes) the generated JWT is valid. After this period the token is
 Default: **60 minutes**.
 
 Set to `0` to disable expiry (not recommended for production).
+
+To set a different JWT and refresh token lifetime for some roles, use [Token lifetime per role](/docs/permissions.md#token-lifetime-per-role).
 
 ***
 
@@ -19611,143 +19731,151 @@ JWT library errors (`1`-`21`) answer `400`, other validation errors answer `422`
 | [Two-Factor](/docs/integrations/third-party/two-factor.md)                                              | 105-110, 133                  |
 | [AI Abilities](/docs/integrations/third-party/ai-abilities.md)                                          | 120-128                       |
 | [Auth codes](/docs/auth-codes.md)                                                                       | 94                            |
+| [Permissions](/docs/permissions.md) (per-role rules and allowed IPs)                                    | 134-140                       |
 | Routing and plugin settings                                                                             | 43, 44, 67                    |
 
 ## All codes[​](#all-codes "Direct link to All codes")
 
-| Error Code | Message                                                                                | Description                                                                                                                                                                                                                                                                           |
-| ---------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1          | Key may not be empty                                                                   | JWT is missing from request                                                                                                                                                                                                                                                           |
-| 2          | Wrong number of segments                                                               | The JWT contains 3 parts, separated by dots (Header, Payload, Signature). Your JWT does not have 2 dots in it.                                                                                                                                                                        |
-| 3          | Invalid header encoding                                                                | The encoding of the first part of the JWT, is invalid. This means, that the first part of your JWT is incorrect.                                                                                                                                                                      |
-| 4          | Invalid claims encoding                                                                | The second part of your JWT is invalid.                                                                                                                                                                                                                                               |
-| 5          | Invalid signature encoding                                                             | The signature that you provided in "JWT Decryption key" is invalid.                                                                                                                                                                                                                   |
-| 6          | Empty algorithm                                                                        | This means, that your JWT has no algorithm specified.                                                                                                                                                                                                                                 |
-| 7          | Algorithm not supported                                                                | The algorithm present in your JWT, is not supported by this plugin.                                                                                                                                                                                                                   |
-| 8          | Algorithm not allowed                                                                  | The provided algorithm is not allowed by this plugin.                                                                                                                                                                                                                                 |
-| 9          | 'kid' invalid, unable to lookup correct key                                            | Your JWT is malformed.                                                                                                                                                                                                                                                                |
-| 10         | 'kid' invalid, unable to lookup correct key                                            | Your JWT is malformed.                                                                                                                                                                                                                                                                |
-| 11         | Signature verification failed                                                          | Invalid "JWT Decryption key" provided in config.                                                                                                                                                                                                                                      |
-| 12         | `Cannot handle token prior to <date>`                                                  | Check that this token has been created before the current time. Timestamp verified from `nbf`.                                                                                                                                                                                        |
-| 13         | `Cannot handle token prior to <date>`                                                  | Check that this token has been created before the current time. Timestamp verified from `iat`.                                                                                                                                                                                        |
-| 14         | Expired token                                                                          | JWT is expired.                                                                                                                                                                                                                                                                       |
-| 15         | Algorithm not supported                                                                | Algorithm not supported when JWT was signed.                                                                                                                                                                                                                                          |
-| 16         | OpenSSL unable to sign data                                                            | Error while JWT is signed with OpenSSL.                                                                                                                                                                                                                                               |
-| 17         | Unsupported sign function                                                              | Invalid Algorithm provided for JWT when signing                                                                                                                                                                                                                                       |
-| 18         | Algorithm not supported                                                                | Invalid Algorithm while trying to verify the JWT                                                                                                                                                                                                                                      |
-| 19         | OpenSSL error                                                                          | This is a generic OpenSSL error.                                                                                                                                                                                                                                                      |
-| 20         | Null result with non-null input                                                        | Decoded JWT is null.                                                                                                                                                                                                                                                                  |
-| 21         | Null result with non-null input                                                        | Encoded JWT is null                                                                                                                                                                                                                                                                   |
-| 22         | Unknown JSON error                                                                     | This is a generic error by JWT. More details are provided in the message.                                                                                                                                                                                                             |
-| 23         | Wrong Request.                                                                         | JWT is missing in the auto-login process.                                                                                                                                                                                                                                             |
-| 24         | User not found.                                                                        | This error occurs when the user is not found. For login and delete endpoint: there is no user in WordPress with the email or ID provided in JWT.                                                                                                                                      |
-| 26         | Auto-login is not enabled on this website.                                             | You have to enable auto-login from plugin settings.                                                                                                                                                                                                                                   |
-| 27         | Invalid Auth Code provided.                                                            | The Auth code provided is invalid or missing. You should use one that you have saved in your plugin settings                                                                                                                                                                          |
-| 28         | This IP is not allowed to auto-login.                                                  | You can not auto-login from this IP. Some IP's are specified in plugin settings that can auto-login into WordPress                                                                                                                                                                    |
-| 29         | Unable to find property in JWT.                                                        | The user sub-key property can not be found in JWT                                                                                                                                                                                                                                     |
-| 30         | Unable to find property in JWT.                                                        | The user key property can not be found in JWT                                                                                                                                                                                                                                         |
-| 31         | Register is not allowed.                                                               | Register is disabled from settings                                                                                                                                                                                                                                                    |
-| 32         | Invalid Auth Code                                                                      | Invalid auth code provided on register endpoint. You can use auth codes that are generated in your plugin settings.                                                                                                                                                                   |
-| 33         | This IP is not allowed to register users.                                              | You can not register users from this IP. The allowed IPs are saved in plugin settings                                                                                                                                                                                                 |
-| 35         | Missing email or password.                                                             | Missing email or password from your register new user request                                                                                                                                                                                                                         |
-| 36         | Invalid email address.                                                                 | The value provided for email is not a valid email.                                                                                                                                                                                                                                    |
-| 37         | This website does not allow users from this domain.                                    | The email domain is not allowed to register to this WordPress. The allowed domains are saved in plugin settings.                                                                                                                                                                      |
-| 38         | User already exists.                                                                   | The user that you are trying to create already exists. Try a different email address.                                                                                                                                                                                                 |
-| 39         | Delete is not enabled.                                                                 | The plugin delete endpoint is not enabled for this website. This can be enabled from plugin settings.                                                                                                                                                                                 |
-| 40         | Missing AUTH KEY                                                                       | Missing Auth Key from Delete. You can find your generated auth keys in plugin settings.                                                                                                                                                                                               |
-| 41         | You are not allowed to delete users from this IP                                       | You can not delete users only from the IPs that are set in plugin settings.                                                                                                                                                                                                           |
-| 42         | The 'jwt' parameter is missing.                                                        | The JWT parameter is missing from the request.                                                                                                                                                                                                                                        |
-| 43         | Invalid method for this route.                                                         | The route that you are calling does not exist.                                                                                                                                                                                                                                        |
-| 44         | Invalid route name.                                                                    | Route name is invalid.                                                                                                                                                                                                                                                                |
-| 45         | Authentication is not enabled.                                                         | Authentication enabled is set to "No" in the plugin settings.                                                                                                                                                                                                                         |
-| 46         | Authentication missing email.                                                          | Your request does not contain the email address.                                                                                                                                                                                                                                      |
-| 47         | Authentication missing password.                                                       | Password is missing from the request.                                                                                                                                                                                                                                                 |
-| 48         | Authentication wrong credentials                                                       | Email or password is incorrect.                                                                                                                                                                                                                                                       |
-| 49         | JWT payload is not correct.                                                            | Check your JWT payload. After decoding it, it resulted null. it should be an JSON.                                                                                                                                                                                                    |
-| 50         | JWT is too old to be refreshed.                                                        | The JWT generated time is too old. You can not refresh this token.                                                                                                                                                                                                                    |
-| 51         | JWT is missing from /auth/refresh                                                      | The JWT parameter was not sent to the /auth/refresh endpoint.                                                                                                                                                                                                                         |
-| 52         | Unable to create user.                                                                 | There was an error while trying to create the user.                                                                                                                                                                                                                                   |
-| 53         | The `jwt` parameter is missing.                                                        | The JWT is missing from reset password, revoke token, or validate user requests.                                                                                                                                                                                                      |
-| 54         | WordPress user not found                                                               | Unable to find a valid user in the provided JWT.                                                                                                                                                                                                                                      |
-| 55         | This JWT is invalid.                                                                   | The JWT has been revoked. It can not be used anymore.                                                                                                                                                                                                                                 |
-| 56         | Reset Password is not allowed.                                                         | The Reset Password endpoint is disabled.                                                                                                                                                                                                                                              |
-| 57         | Route called with invalid request method.                                              | The Reset Password endpoint is called with an invalid HTTP method. Only PUT and POST are allowed.                                                                                                                                                                                     |
-| 58         | Invalid Auth Code ( %s ) provided.                                                     | The Reset Password endpoint is called with an invalid AUTH CODE.                                                                                                                                                                                                                      |
-| 59         | Missing email parameter.                                                               | Missing or empty `email` parameter when calling the Reset Password endpoint.                                                                                                                                                                                                          |
-| 60         | Missing code parameter.                                                                | Missing `code` parameter when calling change user password endpoint.                                                                                                                                                                                                                  |
-| 61         | Missing `new_password` parameter.                                                      | Missing `new_password` when calling the change user password endpoint                                                                                                                                                                                                                 |
-| 62         | Invalid code provided.                                                                 | The `code` and `user_email` does not match when calling the Reset Password endpoint.                                                                                                                                                                                                  |
-| 63         | Missing email parameter.                                                               | Missing `email` parameter when calling the Send reset password endpoint.                                                                                                                                                                                                              |
-| 64         | Wrong user.                                                                            | No longer returned since 4.2.0: the Send reset password endpoint answers `200` for unknown emails so it can't be used to find which emails have an account.                                                                                                                           |
-| 65         | Invalid flow type.                                                                     | Invalid plugin settings for Reset password flow.                                                                                                                                                                                                                                      |
-| 66         | You need to add the {{CODE}} variable in email body.                                   | The `{{CODE}}` parameter is missing from Reset Password email body.                                                                                                                                                                                                                   |
-| 67         | `Something is wrong. We can not save the settings.`                                    | Something is wrong with the plugin configuration. The `_wpnonce` field is missing or it is invalid.                                                                                                                                                                                   |
-| 68         | 'The JWT issuer(iss) is not allowed to auto-login.                                     | The JWT is issued by an authorized issuer.                                                                                                                                                                                                                                            |
-| 69         | The Oauth provider is invalid.                                                         | Invalid `provider` parameter provided.                                                                                                                                                                                                                                                |
-| 70         | This Oauth provider is not available.                                                  | OAuth provided is not enabled or unavailable.                                                                                                                                                                                                                                         |
-| 71         | The code or id\_token parameter is missing from request.                               | The code or `id_token` parameter is missing from request when connecting with Google OAuth.                                                                                                                                                                                           |
-| 72         | The code you provided is invalid.                                                      | The Google OAuth endpoint has received an invalid `code`.                                                                                                                                                                                                                             |
-| 73         | The provided id\_token is invalid                                                      | The Google OAuth endpoint has received an invalid `id_token`.                                                                                                                                                                                                                         |
-| 74         | Wrong user credentials.                                                                | The Google OAuth could not find a user in the provided JWT.                                                                                                                                                                                                                           |
-| 75         | `JWT is not present and we can not search for a user.`                                 | The JWT is missing from the request when accessing a protected endpoint.                                                                                                                                                                                                              |
-| 76         | The custom email subject is empty.                                                     | The Reset Password custom email subject is empty in the plugin settings.                                                                                                                                                                                                              |
-| 77         | The code or access\_token parameter is missing from request.                           | The `code` or `access_token` parameter is missing when calling the Auth0 OAuth endpoint.                                                                                                                                                                                              |
-| 78         | The code you provided is invalid.                                                      | The Auth0 authorization `code` is invalid.                                                                                                                                                                                                                                            |
-| 79         | The provided token is invalid.                                                         | The Auth0 `access_token` is invalid or rejected by the Auth0 userinfo endpoint. Since 4.2.0 it is also returned for an opaque access token, unless **Allow opaque access tokens** is on.                                                                                              |
-| 80         | Wrong user credentials.                                                                | No WordPress user was found matching the Auth0 account.                                                                                                                                                                                                                               |
-| 81         | Refresh Token endpoint is not enabled.                                                 | The Refresh Token endpoint is disabled in the plugin settings.                                                                                                                                                                                                                        |
-| 82         | Validate Token endpoint is not enabled.                                                | The Validate Token endpoint is disabled in the plugin settings.                                                                                                                                                                                                                       |
-| 83         | Revoke Token endpoint is not enabled.                                                  | The Revoke Token endpoint is disabled in the plugin settings.                                                                                                                                                                                                                         |
-| 84         | You must be logged in to manage API keys.                                              | You are not authenticated or not authorized to manage this API key.                                                                                                                                                                                                                   |
-| 85         | API key name is required.                                                              | The `name` parameter is missing when creating or updating an API key.                                                                                                                                                                                                                 |
-| 86         | At least one permission is required.                                                   | The API key has no permissions defined. Provide at least one valid permission.                                                                                                                                                                                                        |
-| 87         | Invalid permission: %s                                                                 | The API key contains an unrecognized permission value.                                                                                                                                                                                                                                |
-| 88         | Failed to create API key.                                                              | A database error occurred while inserting the new API key.                                                                                                                                                                                                                            |
-| 89         | Invalid API key ID.                                                                    | No API key was found with the provided ID.                                                                                                                                                                                                                                            |
-| 90         | Failed to update API key.                                                              | A database error occurred while updating the API key.                                                                                                                                                                                                                                 |
-| 91         | Failed to revoke API key.                                                              | A database error occurred while revoking the API key.                                                                                                                                                                                                                                 |
-| 92         | Failed to delete API key.                                                              | A database error occurred while deleting the API key.                                                                                                                                                                                                                                 |
-| 93         | This JWT can not change your password.                                                 | The JWT provided does not match the user account whose password is being changed.                                                                                                                                                                                                     |
-| 94         | Auth Code is required.                                                                 | An auth code is required but was not provided in the request.                                                                                                                                                                                                                         |
-| 95         | Invalid email parameter.                                                               | The email address provided in the change-password request is invalid.                                                                                                                                                                                                                 |
-| 96         | Invalid email parameter.                                                               | The email address provided in the send-reset-password request is invalid.                                                                                                                                                                                                             |
-| 97         | The code or access\_token parameter is missing from request.                           | The `code` or `access_token` parameter is missing when calling the Facebook OAuth endpoint.                                                                                                                                                                                           |
-| 98         | The code you provided is invalid.                                                      | The Facebook authorization `code` is invalid.                                                                                                                                                                                                                                         |
-| 99         | The provided Facebook access\_token is invalid.                                        | The Facebook `access_token` is invalid or rejected.                                                                                                                                                                                                                                   |
-| 100        | Wrong user credentials.                                                                | No WordPress user was found matching the Facebook account.                                                                                                                                                                                                                            |
-| 101        | The code or access\_token parameter is missing from request.                           | The `code` or `access_token` parameter is missing when calling the GitHub OAuth endpoint.                                                                                                                                                                                             |
-| 102        | The code you provided is invalid.                                                      | The GitHub authorization `code` is invalid.                                                                                                                                                                                                                                           |
-| 103        | The provided GitHub access\_token is invalid.                                          | The GitHub `access_token` is invalid or rejected.                                                                                                                                                                                                                                     |
-| 104        | Wrong user credentials.                                                                | No WordPress user was found matching the GitHub account.                                                                                                                                                                                                                              |
-| 105        | Two-factor authentication plugin is not active.                                        | The Two-Factor plugin is not installed/activated or the integration is not enabled in Simple JWT Login settings.                                                                                                                                                                      |
-| 106        | Invalid interim JWT claims.                                                            | The interim JWT provided for 2FA verification has invalid or missing claims.                                                                                                                                                                                                          |
-| 107        | Invalid or expired two-factor session. Please authenticate again.                      | The 2FA nonce has expired or is invalid. The user must authenticate from the beginning (`401`).                                                                                                                                                                                       |
-| 108        | Too many failed attempts. Please wait N seconds.                                       | The 2FA verification is rate-limited due to too many failed attempts.                                                                                                                                                                                                                 |
-| 109        | The two-factor code is missing / Invalid two-factor code.                              | The 2FA code is missing or does not match. After too many wrong codes (30 by default) the user's password is reset and emailed, and the message asks the user to check their email.                                                                                                   |
-| 110        | This JWT requires two-factor verification before it can be used.                       | The provided JWT is an interim 2FA JWT and cannot be used for regular authenticated operations until 2FA is completed.                                                                                                                                                                |
-| 111        | Email address is not verified.                                                         | The Auth0 account email is not verified, and unverified emails are not allowed in the Auth0 integration settings.                                                                                                                                                                     |
-| 112        | No verified primary email found in the GitHub account.                                 | The GitHub account has no verified primary email, and unverified emails are not allowed in the GitHub integration settings.                                                                                                                                                           |
-| 113        | Authentication with `password_hash` is not enabled.                                    | The request sent a `password_hash` parameter, but authenticating with a password hash is disabled in the plugin settings.                                                                                                                                                             |
-| 114        | You do not have the required role to access this endpoint.                             | The authenticated user does not have one of the WordPress roles required to access this protected endpoint.                                                                                                                                                                           |
-| 115        | You must be an administrator to manage revoked tokens.                                 | Only users with the `manage_options` capability (administrators) can list or delete entries on the `/revoked-tokens` endpoints.                                                                                                                                                       |
-| 116        | Invalid revoked token ID.                                                              | The `id` passed to `DELETE /revoked-tokens/{id}` is missing, not a positive number, or no revoked token entry exists with that ID.                                                                                                                                                    |
-| 117        | Failed to delete revoked token entry.                                                  | A database error occurred while deleting the revoked token entry.                                                                                                                                                                                                                     |
-| 118        | The provided id\_token was not issued for this website.                                | The Google `id_token` audience (`aud`) does not match the Google Client ID saved in the plugin settings - it was issued for another client. Turn on **Allow tokens issued for other Google clients** to accept it (not recommended).                                                  |
-| 119        | The email address of this Google Account is not verified.                              | The Google `id_token` reports `email_verified: false`, so the Google Account cannot be used to log in.                                                                                                                                                                                |
-| 120        | Unknown settings section.                                                              | AI Abilities: the requested settings section does not exist. Call `simple-jwt-login/get-settings` to list the available sections.                                                                                                                                                     |
-| 121        | Unknown setting: `%s`                                                                  | AI Abilities: the setting key does not exist in that section. Only existing keys can be changed.                                                                                                                                                                                      |
-| 122        | The setting "%s" cannot be changed through AI abilities.                               | AI Abilities: the setting is a secret or human-only. Change it from the plugin settings page.                                                                                                                                                                                         |
-| 123        | Invalid value for setting: `%s`                                                        | AI Abilities: the value has the wrong type, no settings were provided, or a list operation is malformed.                                                                                                                                                                              |
-| 124        | No webhook matches this index and URL.                                                 | AI Abilities: the webhook index and URL sent to remove a webhook do not match. List the webhooks again and retry.                                                                                                                                                                     |
-| 125        | A webhook needs a URL and at least one valid event.                                    | AI Abilities: the webhook being added has an invalid URL or no valid events.                                                                                                                                                                                                          |
-| 126        | The list item `%s` does not match.                                                     | AI Abilities: the list item at that index no longer matches the `match` value (the settings changed meanwhile). Read the settings again and retry.                                                                                                                                    |
-| 127        | `%d` is not a Simple JWT Login error code.                                             | AI Abilities: the `explain-error` ability was called with a code that does not belong to Simple JWT Login.                                                                                                                                                                            |
-| 128        | AI permission denied for this setting.                                                 | AI Abilities: the change needs an AI permission that the administrator has not granted (for example, "Allow changing roles"), or it tries to assign a role with administrator capabilities. Enable it in **Integrations > AI Abilities (MCP)**.                                       |
-| 129        | The OAuth state is invalid. Please start the login again.                              | The browser OAuth callback `state` is missing or doesn't match the `sjl_oauth_state_<provider>` cookie set by the login start (login CSRF protection). Shown on the login page and written to the audit log. Start the login from `GET /oauth/token?provider=<provider>`.             |
-| 130        | The JWT was not issued for this audience (aud).                                        | An expected audience is set (Authentication **Expected audience**, or the JWT Rule's **Expected audience (aud)**), and the JWT's `aud` claim doesn't contain it. JWTs issued before the audience was set have no `aud` - log in again.                                                |
-| 131        | Unable to save the refresh token.                                                      | `/auth` or `/auth/refresh` could not save the new refresh token in the database, so no tokens were issued (`500`). Check the database and that the refresh tokens table exists, then log in again.                                                                                    |
-| 132        | `The expires_at value must be a date such as 2030-01-31 or 2030-01-31 23:59:00 (UTC).` | The API key `expires_at` is not a valid date. Send a UTC date (`2030-01-31`, `2030-01-31 23:59:00`), an ISO 8601 date with a zone (`2030-01-31T23:59:00Z`), or `null` for no expiry.                                                                                                  |
-| 133        | Unable to create two-factor nonce.                                                     | `/auth` or the OAuth login could not store the two-factor session (database or object cache write failed) for a user with 2FA enabled, so no interim JWT was issued (`500`). Retry, and check the server error log. Before 4.2.0 this case shared code `107` with an expired session. |
+| Error Code | Message                                                                                | Description                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1          | Key may not be empty                                                                   | JWT is missing from request                                                                                                                                                                                                                                                                                                                                                                             |
+| 2          | Wrong number of segments                                                               | The JWT contains 3 parts, separated by dots (Header, Payload, Signature). Your JWT does not have 2 dots in it.                                                                                                                                                                                                                                                                                          |
+| 3          | Invalid header encoding                                                                | The encoding of the first part of the JWT, is invalid. This means, that the first part of your JWT is incorrect.                                                                                                                                                                                                                                                                                        |
+| 4          | Invalid claims encoding                                                                | The second part of your JWT is invalid.                                                                                                                                                                                                                                                                                                                                                                 |
+| 5          | Invalid signature encoding                                                             | The signature that you provided in "JWT Decryption key" is invalid.                                                                                                                                                                                                                                                                                                                                     |
+| 6          | Empty algorithm                                                                        | This means, that your JWT has no algorithm specified.                                                                                                                                                                                                                                                                                                                                                   |
+| 7          | Algorithm not supported                                                                | The algorithm present in your JWT, is not supported by this plugin.                                                                                                                                                                                                                                                                                                                                     |
+| 8          | Algorithm not allowed                                                                  | The provided algorithm is not allowed by this plugin.                                                                                                                                                                                                                                                                                                                                                   |
+| 9          | 'kid' invalid, unable to lookup correct key                                            | Your JWT is malformed.                                                                                                                                                                                                                                                                                                                                                                                  |
+| 10         | 'kid' invalid, unable to lookup correct key                                            | Your JWT is malformed.                                                                                                                                                                                                                                                                                                                                                                                  |
+| 11         | Signature verification failed                                                          | Invalid "JWT Decryption key" provided in config.                                                                                                                                                                                                                                                                                                                                                        |
+| 12         | `Cannot handle token prior to <date>`                                                  | Check that this token has been created before the current time. Timestamp verified from `nbf`.                                                                                                                                                                                                                                                                                                          |
+| 13         | `Cannot handle token prior to <date>`                                                  | Check that this token has been created before the current time. Timestamp verified from `iat`.                                                                                                                                                                                                                                                                                                          |
+| 14         | Expired token                                                                          | JWT is expired.                                                                                                                                                                                                                                                                                                                                                                                         |
+| 15         | Algorithm not supported                                                                | Algorithm not supported when JWT was signed.                                                                                                                                                                                                                                                                                                                                                            |
+| 16         | OpenSSL unable to sign data                                                            | Error while JWT is signed with OpenSSL.                                                                                                                                                                                                                                                                                                                                                                 |
+| 17         | Unsupported sign function                                                              | Invalid Algorithm provided for JWT when signing                                                                                                                                                                                                                                                                                                                                                         |
+| 18         | Algorithm not supported                                                                | Invalid Algorithm while trying to verify the JWT                                                                                                                                                                                                                                                                                                                                                        |
+| 19         | OpenSSL error                                                                          | This is a generic OpenSSL error.                                                                                                                                                                                                                                                                                                                                                                        |
+| 20         | Null result with non-null input                                                        | Decoded JWT is null.                                                                                                                                                                                                                                                                                                                                                                                    |
+| 21         | Null result with non-null input                                                        | Encoded JWT is null                                                                                                                                                                                                                                                                                                                                                                                     |
+| 22         | Unknown JSON error                                                                     | This is a generic error by JWT. More details are provided in the message.                                                                                                                                                                                                                                                                                                                               |
+| 23         | Wrong Request.                                                                         | JWT is missing in the auto-login process.                                                                                                                                                                                                                                                                                                                                                               |
+| 24         | User not found.                                                                        | This error occurs when the user is not found. For login and delete endpoint: there is no user in WordPress with the email or ID provided in JWT.                                                                                                                                                                                                                                                        |
+| 26         | Auto-login is not enabled on this website.                                             | You have to enable auto-login from plugin settings.                                                                                                                                                                                                                                                                                                                                                     |
+| 27         | Invalid Auth Code provided.                                                            | The Auth code provided is invalid or missing. You should use one that you have saved in your plugin settings                                                                                                                                                                                                                                                                                            |
+| 28         | This IP is not allowed to auto-login.                                                  | You can not auto-login from this IP. Some IP's are specified in plugin settings that can auto-login into WordPress                                                                                                                                                                                                                                                                                      |
+| 29         | Unable to find property in JWT.                                                        | The user sub-key property can not be found in JWT                                                                                                                                                                                                                                                                                                                                                       |
+| 30         | Unable to find property in JWT.                                                        | The user key property can not be found in JWT                                                                                                                                                                                                                                                                                                                                                           |
+| 31         | Register is not allowed.                                                               | Register is disabled from settings                                                                                                                                                                                                                                                                                                                                                                      |
+| 32         | Invalid Auth Code                                                                      | Invalid auth code provided on register endpoint. You can use auth codes that are generated in your plugin settings.                                                                                                                                                                                                                                                                                     |
+| 33         | This IP is not allowed to register users.                                              | You can not register users from this IP. The allowed IPs are saved in plugin settings                                                                                                                                                                                                                                                                                                                   |
+| 35         | Missing email or password.                                                             | Missing email or password from your register new user request                                                                                                                                                                                                                                                                                                                                           |
+| 36         | Invalid email address.                                                                 | The value provided for email is not a valid email.                                                                                                                                                                                                                                                                                                                                                      |
+| 37         | This website does not allow users from this domain.                                    | The email domain is not allowed to register to this WordPress. The allowed domains are saved in plugin settings.                                                                                                                                                                                                                                                                                        |
+| 38         | User already exists.                                                                   | The user that you are trying to create already exists. Try a different email address.                                                                                                                                                                                                                                                                                                                   |
+| 39         | Delete is not enabled.                                                                 | The plugin delete endpoint is not enabled for this website. This can be enabled from plugin settings.                                                                                                                                                                                                                                                                                                   |
+| 40         | Missing AUTH KEY                                                                       | Missing Auth Key from Delete. You can find your generated auth keys in plugin settings.                                                                                                                                                                                                                                                                                                                 |
+| 41         | You are not allowed to delete users from this IP                                       | You can not delete users only from the IPs that are set in plugin settings.                                                                                                                                                                                                                                                                                                                             |
+| 42         | The 'jwt' parameter is missing.                                                        | The JWT parameter is missing from the request.                                                                                                                                                                                                                                                                                                                                                          |
+| 43         | Invalid method for this route.                                                         | The route that you are calling does not exist.                                                                                                                                                                                                                                                                                                                                                          |
+| 44         | Invalid route name.                                                                    | Route name is invalid.                                                                                                                                                                                                                                                                                                                                                                                  |
+| 45         | Authentication is not enabled.                                                         | Authentication enabled is set to "No" in the plugin settings.                                                                                                                                                                                                                                                                                                                                           |
+| 46         | Authentication missing email.                                                          | Your request does not contain the email address.                                                                                                                                                                                                                                                                                                                                                        |
+| 47         | Authentication missing password.                                                       | Password is missing from the request.                                                                                                                                                                                                                                                                                                                                                                   |
+| 48         | Authentication wrong credentials                                                       | Email or password is incorrect.                                                                                                                                                                                                                                                                                                                                                                         |
+| 49         | JWT payload is not correct.                                                            | Check your JWT payload. After decoding it, it resulted null. it should be an JSON.                                                                                                                                                                                                                                                                                                                      |
+| 50         | JWT is too old to be refreshed.                                                        | The JWT generated time is too old. You can not refresh this token.                                                                                                                                                                                                                                                                                                                                      |
+| 51         | JWT is missing from /auth/refresh                                                      | The JWT parameter was not sent to the /auth/refresh endpoint.                                                                                                                                                                                                                                                                                                                                           |
+| 52         | Unable to create user.                                                                 | There was an error while trying to create the user.                                                                                                                                                                                                                                                                                                                                                     |
+| 53         | The `jwt` parameter is missing.                                                        | The JWT is missing from reset password, revoke token, or validate user requests.                                                                                                                                                                                                                                                                                                                        |
+| 54         | WordPress user not found                                                               | Unable to find a valid user in the provided JWT.                                                                                                                                                                                                                                                                                                                                                        |
+| 55         | This JWT is invalid.                                                                   | The JWT has been revoked. It can not be used anymore.                                                                                                                                                                                                                                                                                                                                                   |
+| 56         | Reset Password is not allowed.                                                         | The Reset Password endpoint is disabled.                                                                                                                                                                                                                                                                                                                                                                |
+| 57         | Route called with invalid request method.                                              | The Reset Password endpoint is called with an invalid HTTP method. Only PUT and POST are allowed.                                                                                                                                                                                                                                                                                                       |
+| 58         | Invalid Auth Code ( %s ) provided.                                                     | The Reset Password endpoint is called with an invalid AUTH CODE.                                                                                                                                                                                                                                                                                                                                        |
+| 59         | Missing email parameter.                                                               | Missing or empty `email` parameter when calling the Reset Password endpoint.                                                                                                                                                                                                                                                                                                                            |
+| 60         | Missing code parameter.                                                                | Missing `code` parameter when calling change user password endpoint.                                                                                                                                                                                                                                                                                                                                    |
+| 61         | Missing `new_password` parameter.                                                      | Missing `new_password` when calling the change user password endpoint                                                                                                                                                                                                                                                                                                                                   |
+| 62         | Invalid code provided.                                                                 | The `code` and `user_email` does not match when calling the Reset Password endpoint.                                                                                                                                                                                                                                                                                                                    |
+| 63         | Missing email parameter.                                                               | Missing `email` parameter when calling the Send reset password endpoint.                                                                                                                                                                                                                                                                                                                                |
+| 64         | Wrong user.                                                                            | No longer returned since 4.2.0: the Send reset password endpoint answers `200` for unknown emails so it can't be used to find which emails have an account.                                                                                                                                                                                                                                             |
+| 65         | Invalid flow type.                                                                     | Invalid plugin settings for Reset password flow.                                                                                                                                                                                                                                                                                                                                                        |
+| 66         | You need to add the {{CODE}} variable in email body.                                   | The `{{CODE}}` parameter is missing from Reset Password email body.                                                                                                                                                                                                                                                                                                                                     |
+| 67         | `Something is wrong. We can not save the settings.`                                    | Something is wrong with the plugin configuration. The `_wpnonce` field is missing or it is invalid.                                                                                                                                                                                                                                                                                                     |
+| 68         | 'The JWT issuer(iss) is not allowed to auto-login.                                     | The JWT is issued by an authorized issuer.                                                                                                                                                                                                                                                                                                                                                              |
+| 69         | The Oauth provider is invalid.                                                         | Invalid `provider` parameter provided.                                                                                                                                                                                                                                                                                                                                                                  |
+| 70         | This Oauth provider is not available.                                                  | OAuth provided is not enabled or unavailable.                                                                                                                                                                                                                                                                                                                                                           |
+| 71         | The code or id\_token parameter is missing from request.                               | The code or `id_token` parameter is missing from request when connecting with Google OAuth.                                                                                                                                                                                                                                                                                                             |
+| 72         | The code you provided is invalid.                                                      | The Google OAuth endpoint has received an invalid `code`.                                                                                                                                                                                                                                                                                                                                               |
+| 73         | The provided id\_token is invalid                                                      | The Google OAuth endpoint has received an invalid `id_token`.                                                                                                                                                                                                                                                                                                                                           |
+| 74         | Wrong user credentials.                                                                | The Google OAuth could not find a user in the provided JWT.                                                                                                                                                                                                                                                                                                                                             |
+| 75         | `JWT is not present and we can not search for a user.`                                 | The JWT is missing from the request when accessing a protected endpoint.                                                                                                                                                                                                                                                                                                                                |
+| 76         | The custom email subject is empty.                                                     | The Reset Password custom email subject is empty in the plugin settings.                                                                                                                                                                                                                                                                                                                                |
+| 77         | The code or access\_token parameter is missing from request.                           | The `code` or `access_token` parameter is missing when calling the Auth0 OAuth endpoint.                                                                                                                                                                                                                                                                                                                |
+| 78         | The code you provided is invalid.                                                      | The Auth0 authorization `code` is invalid.                                                                                                                                                                                                                                                                                                                                                              |
+| 79         | The provided token is invalid.                                                         | The Auth0 `access_token` is invalid or rejected by the Auth0 userinfo endpoint. Since 4.2.0 it is also returned for an opaque access token, unless **Allow opaque access tokens** is on.                                                                                                                                                                                                                |
+| 80         | Wrong user credentials.                                                                | No WordPress user was found matching the Auth0 account.                                                                                                                                                                                                                                                                                                                                                 |
+| 81         | Refresh Token endpoint is not enabled.                                                 | The Refresh Token endpoint is disabled in the plugin settings.                                                                                                                                                                                                                                                                                                                                          |
+| 82         | Validate Token endpoint is not enabled.                                                | The Validate Token endpoint is disabled in the plugin settings.                                                                                                                                                                                                                                                                                                                                         |
+| 83         | Revoke Token endpoint is not enabled.                                                  | The Revoke Token endpoint is disabled in the plugin settings.                                                                                                                                                                                                                                                                                                                                           |
+| 84         | You must be logged in to manage API keys.                                              | You are not authenticated or not authorized to manage this API key.                                                                                                                                                                                                                                                                                                                                     |
+| 85         | API key name is required.                                                              | The `name` parameter is missing when creating or updating an API key.                                                                                                                                                                                                                                                                                                                                   |
+| 86         | At least one permission is required.                                                   | The API key has no permissions defined. Provide at least one valid permission.                                                                                                                                                                                                                                                                                                                          |
+| 87         | Invalid permission: %s                                                                 | The API key contains an unrecognized permission value.                                                                                                                                                                                                                                                                                                                                                  |
+| 88         | Failed to create API key.                                                              | A database error occurred while inserting the new API key.                                                                                                                                                                                                                                                                                                                                              |
+| 89         | Invalid API key ID.                                                                    | No API key was found with the provided ID.                                                                                                                                                                                                                                                                                                                                                              |
+| 90         | Failed to update API key.                                                              | A database error occurred while updating the API key.                                                                                                                                                                                                                                                                                                                                                   |
+| 91         | Failed to revoke API key.                                                              | A database error occurred while revoking the API key.                                                                                                                                                                                                                                                                                                                                                   |
+| 92         | Failed to delete API key.                                                              | A database error occurred while deleting the API key.                                                                                                                                                                                                                                                                                                                                                   |
+| 93         | This JWT can not change your password.                                                 | The JWT provided does not match the user account whose password is being changed.                                                                                                                                                                                                                                                                                                                       |
+| 94         | Auth Code is required.                                                                 | An auth code is required but was not provided in the request.                                                                                                                                                                                                                                                                                                                                           |
+| 95         | Invalid email parameter.                                                               | The email address provided in the change-password request is invalid.                                                                                                                                                                                                                                                                                                                                   |
+| 96         | Invalid email parameter.                                                               | The email address provided in the send-reset-password request is invalid.                                                                                                                                                                                                                                                                                                                               |
+| 97         | The code or access\_token parameter is missing from request.                           | The `code` or `access_token` parameter is missing when calling the Facebook OAuth endpoint.                                                                                                                                                                                                                                                                                                             |
+| 98         | The code you provided is invalid.                                                      | The Facebook authorization `code` is invalid.                                                                                                                                                                                                                                                                                                                                                           |
+| 99         | The provided Facebook access\_token is invalid.                                        | The Facebook `access_token` is invalid or rejected.                                                                                                                                                                                                                                                                                                                                                     |
+| 100        | Wrong user credentials.                                                                | No WordPress user was found matching the Facebook account.                                                                                                                                                                                                                                                                                                                                              |
+| 101        | The code or access\_token parameter is missing from request.                           | The `code` or `access_token` parameter is missing when calling the GitHub OAuth endpoint.                                                                                                                                                                                                                                                                                                               |
+| 102        | The code you provided is invalid.                                                      | The GitHub authorization `code` is invalid.                                                                                                                                                                                                                                                                                                                                                             |
+| 103        | The provided GitHub access\_token is invalid.                                          | The GitHub `access_token` is invalid or rejected.                                                                                                                                                                                                                                                                                                                                                       |
+| 104        | Wrong user credentials.                                                                | No WordPress user was found matching the GitHub account.                                                                                                                                                                                                                                                                                                                                                |
+| 105        | Two-factor authentication plugin is not active.                                        | The Two-Factor plugin is not installed/activated or the integration is not enabled in Simple JWT Login settings.                                                                                                                                                                                                                                                                                        |
+| 106        | Invalid interim JWT claims.                                                            | The interim JWT provided for 2FA verification has invalid or missing claims.                                                                                                                                                                                                                                                                                                                            |
+| 107        | Invalid or expired two-factor session. Please authenticate again.                      | The 2FA nonce has expired or is invalid. The user must authenticate from the beginning (`401`).                                                                                                                                                                                                                                                                                                         |
+| 108        | Too many failed attempts. Please wait N seconds.                                       | The 2FA verification is rate-limited due to too many failed attempts.                                                                                                                                                                                                                                                                                                                                   |
+| 109        | The two-factor code is missing / Invalid two-factor code.                              | The 2FA code is missing or does not match. After too many wrong codes (30 by default) the user's password is reset and emailed, and the message asks the user to check their email.                                                                                                                                                                                                                     |
+| 110        | This JWT requires two-factor verification before it can be used.                       | The provided JWT is an interim 2FA JWT and cannot be used for regular authenticated operations until 2FA is completed.                                                                                                                                                                                                                                                                                  |
+| 111        | Email address is not verified.                                                         | The Auth0 account email is not verified, and unverified emails are not allowed in the Auth0 integration settings.                                                                                                                                                                                                                                                                                       |
+| 112        | No verified primary email found in the GitHub account.                                 | The GitHub account has no verified primary email, and unverified emails are not allowed in the GitHub integration settings.                                                                                                                                                                                                                                                                             |
+| 113        | Authentication with `password_hash` is not enabled.                                    | The request sent a `password_hash` parameter, but authenticating with a password hash is disabled in the plugin settings.                                                                                                                                                                                                                                                                               |
+| 114        | You do not have the required role to access this endpoint.                             | The authenticated user does not have one of the WordPress roles required to access this protected endpoint.                                                                                                                                                                                                                                                                                             |
+| 115        | You must be an administrator to manage revoked tokens.                                 | Only users with the `manage_options` capability (administrators) can list or delete entries on the `/revoked-tokens` endpoints.                                                                                                                                                                                                                                                                         |
+| 116        | Invalid revoked token ID.                                                              | The `id` passed to `DELETE /revoked-tokens/{id}` is missing, not a positive number, or no revoked token entry exists with that ID.                                                                                                                                                                                                                                                                      |
+| 117        | Failed to delete revoked token entry.                                                  | A database error occurred while deleting the revoked token entry.                                                                                                                                                                                                                                                                                                                                       |
+| 118        | The provided id\_token was not issued for this website.                                | The Google `id_token` audience (`aud`) does not match the Google Client ID saved in the plugin settings - it was issued for another client. Turn on **Allow tokens issued for other Google clients** to accept it (not recommended).                                                                                                                                                                    |
+| 119        | The email address of this Google Account is not verified.                              | The Google `id_token` reports `email_verified: false`, so the Google Account cannot be used to log in.                                                                                                                                                                                                                                                                                                  |
+| 120        | Unknown settings section.                                                              | AI Abilities: the requested settings section does not exist. Call `simple-jwt-login/get-settings` to list the available sections.                                                                                                                                                                                                                                                                       |
+| 121        | Unknown setting: `%s`                                                                  | AI Abilities: the setting key does not exist in that section. Only existing keys can be changed.                                                                                                                                                                                                                                                                                                        |
+| 122        | The setting "%s" cannot be changed through AI abilities.                               | AI Abilities: the setting is a secret or human-only. Change it from the plugin settings page.                                                                                                                                                                                                                                                                                                           |
+| 123        | Invalid value for setting: `%s`                                                        | AI Abilities: the value has the wrong type, no settings were provided, or a list operation is malformed.                                                                                                                                                                                                                                                                                                |
+| 124        | No webhook matches this index and URL.                                                 | AI Abilities: the webhook index and URL sent to remove a webhook do not match. List the webhooks again and retry.                                                                                                                                                                                                                                                                                       |
+| 125        | A webhook needs a URL and at least one valid event.                                    | AI Abilities: the webhook being added has an invalid URL or no valid events.                                                                                                                                                                                                                                                                                                                            |
+| 126        | The list item `%s` does not match.                                                     | AI Abilities: the list item at that index no longer matches the `match` value (the settings changed meanwhile). Read the settings again and retry.                                                                                                                                                                                                                                                      |
+| 127        | `%d` is not a Simple JWT Login error code.                                             | AI Abilities: the `explain-error` ability was called with a code that does not belong to Simple JWT Login.                                                                                                                                                                                                                                                                                              |
+| 128        | AI permission denied for this setting.                                                 | AI Abilities: the change needs an AI permission that the administrator has not granted (for example, "Allow changing roles"), or it tries to assign a role with administrator capabilities. Enable it in **Integrations > AI Abilities (MCP)**.                                                                                                                                                         |
+| 129        | The OAuth state is invalid. Please start the login again.                              | The browser OAuth callback `state` is missing or doesn't match the `sjl_oauth_state_<provider>` cookie set by the login start (login CSRF protection). Shown on the login page and written to the audit log. Start the login from `GET /oauth/token?provider=<provider>`.                                                                                                                               |
+| 130        | The JWT was not issued for this audience (aud).                                        | An expected audience is set (Authentication **Expected audience**, or the JWT Rule's **Expected audience (aud)**), and the JWT's `aud` claim doesn't contain it. JWTs issued before the audience was set have no `aud` - log in again.                                                                                                                                                                  |
+| 131        | Unable to save the refresh token.                                                      | `/auth` or `/auth/refresh` could not save the new refresh token in the database, so no tokens were issued (`500`). Check the database and that the refresh tokens table exists, then log in again.                                                                                                                                                                                                      |
+| 132        | `The expires_at value must be a date such as 2030-01-31 or 2030-01-31 23:59:00 (UTC).` | The API key `expires_at` is not a valid date. Send a UTC date (`2030-01-31`, `2030-01-31 23:59:00`), an ISO 8601 date with a zone (`2030-01-31T23:59:00Z`), or `null` for no expiry.                                                                                                                                                                                                                    |
+| 133        | Unable to create two-factor nonce.                                                     | `/auth` or the OAuth login could not store the two-factor session (database or object cache write failed) for a user with 2FA enabled, so no interim JWT was issued (`500`). Retry, and check the server error log. Before 4.2.0 this case shared code `107` with an expired session.                                                                                                                   |
+| 134        | This user is not allowed to authenticate.                                              | `403`. The user's role may not get a JWT ([Permissions](/docs/permissions.md) **Who can get a JWT**): the role is checked in "deny" mode, not checked in "allow" mode, or the user has no role and **Block users with no role** is on; or the `simple_jwt_login_user_can` filter returned `false`. Returned by `/auth`, `/auth/refresh`, two-factor verify and OAuth. JWTs issued earlier keep working. |
+| 135        | This user is not allowed to auto-login.                                                | `403`. The user's role may not use `/autologin` ([Permissions](/docs/permissions.md) **Who can use auto-login**), or the `simple_jwt_login_user_can` filter refused it. No WordPress session was created.                                                                                                                                                                                               |
+| 136        | This user is not allowed to change the password.                                       | `403`. The password of a user with this role can not be changed through the API ([Permissions](/docs/permissions.md) **Whose password can be reset by API**), or the `simple_jwt_login_user_can` filter refused it.                                                                                                                                                                                     |
+| 137        | This user can not be deleted.                                                          | `403`. A user with this role can not be deleted through `DELETE /users` ([Permissions](/docs/permissions.md) **Who can be deleted by API**), or the `simple_jwt_login_user_can` filter refused it. Nothing was deleted.                                                                                                                                                                                 |
+| 138        | This user is not allowed to create API keys.                                           | `403`. The current user's role may not create API keys ([Permissions](/docs/permissions.md) **Who can create personal API keys**), or the `simple_jwt_login_user_can` filter refused it. Existing keys keep working.                                                                                                                                                                                    |
+| 139        | This user is not allowed to log in with OAuth.                                         | `403`. The user's role, or for a new user the role new users get, may not log in with OAuth ([Permissions](/docs/permissions.md) **Who can log in with OAuth**), or the `simple_jwt_login_user_can` filter refused it. A refused new user is not created.                                                                                                                                               |
+| 140        | This user is not allowed to sign in from this IP address.                              | `403`. The client IP is not in the allowed IPs of every role of the user that has a list ([Permissions](/docs/permissions.md#allowed-ips-per-role)). Checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login, after the password check.                                                                                                                                            |
 
 
 ---
@@ -19811,27 +19939,28 @@ Enable hooks first
 
 ## Quick Reference[​](#quick-reference "Direct link to Quick Reference")
 
-| Hook                                                                                                              | Type   | Triggered                                           |
-| ----------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------- |
-| [`simple_jwt_login_before_endpoint`](#simple_jwt_login_before_endpoint)                                           | action | Before any endpoint is processed                    |
-| [`simple_jwt_login_login_hook`](#simple_jwt_login_login_hook)                                                     | action | After a user logs in                                |
-| [`simple_jwt_login_redirect_hook`](#simple_jwt_login_redirect_hook)                                               | action | Before the post-login redirect                      |
-| [`simple_jwt_login_register_hook`](#simple_jwt_login_register_hook)                                               | action | After a new user is created                         |
-| [`simple_jwt_login_delete_user_hook`](#simple_jwt_login_delete_user_hook)                                         | action | After a user is deleted                             |
-| [`simple_jwt_login_jwt_payload_auth`](#simple_jwt_login_jwt_payload_auth)                                         | filter | Before the JWT is signed on `/auth`                 |
-| [`simple_jwt_login_no_redirect_message`](#simple_jwt_login_no_redirect_message)                                   | filter | Before the no-redirect response on `/autologin`     |
-| [`simple_jwt_login_reset_password_custom_email_template`](#simple_jwt_login_reset_password_custom_email_template) | filter | Before the reset-password email is sent             |
-| [`simple_jwt_login_response_auth_user`](#simple_jwt_login_response_auth_user)                                     | filter | Before the `/auth` response is returned             |
-| [`simple_jwt_login_response_register_user`](#simple_jwt_login_response_register_user)                             | filter | Before the register response is returned            |
-| [`simple_jwt_login_response_delete_user`](#simple_jwt_login_response_delete_user)                                 | filter | Before the delete-user response is returned         |
-| [`simple_jwt_login_response_refresh_token`](#simple_jwt_login_response_refresh_token)                             | filter | Before the refresh-token response is returned       |
-| [`simple_jwt_login_response_send_reset_password`](#simple_jwt_login_response_send_reset_password)                 | filter | Before the send-reset-password response is returned |
-| [`simple_jwt_login_response_change_user_password`](#simple_jwt_login_response_change_user_password)               | filter | Before the change-password response is returned     |
-| [`simple_jwt_login_response_revoke_token`](#simple_jwt_login_response_revoke_token)                               | filter | Before the revoke-token response is returned        |
-| [`simple_jwt_login_response_validate_token`](#simple_jwt_login_response_validate_token)                           | filter | Before the validate-token response is returned      |
-| [`simple_jwt_login_generate_payload`](#simple_jwt_login_generate_payload)                                         | filter | Before a JWT payload is generated (any endpoint)    |
-| [`simple_jwt_login_response_2fa_challenge`](#simple_jwt_login_response_2fa_challenge)                             | filter | Before the 2FA challenge response is returned       |
-| [`simple_jwt_login_response_2fa_verify`](#simple_jwt_login_response_2fa_verify)                                   | filter | Before the 2FA verify response is returned          |
+| Hook                                                                                                              | Type   | Triggered                                                                 |
+| ----------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------- |
+| [`simple_jwt_login_before_endpoint`](#simple_jwt_login_before_endpoint)                                           | action | Before any endpoint is processed                                          |
+| [`simple_jwt_login_login_hook`](#simple_jwt_login_login_hook)                                                     | action | After a user logs in                                                      |
+| [`simple_jwt_login_redirect_hook`](#simple_jwt_login_redirect_hook)                                               | action | Before the post-login redirect                                            |
+| [`simple_jwt_login_register_hook`](#simple_jwt_login_register_hook)                                               | action | After a new user is created                                               |
+| [`simple_jwt_login_delete_user_hook`](#simple_jwt_login_delete_user_hook)                                         | action | After a user is deleted                                                   |
+| [`simple_jwt_login_jwt_payload_auth`](#simple_jwt_login_jwt_payload_auth)                                         | filter | Before the JWT is signed on `/auth`                                       |
+| [`simple_jwt_login_no_redirect_message`](#simple_jwt_login_no_redirect_message)                                   | filter | Before the no-redirect response on `/autologin`                           |
+| [`simple_jwt_login_reset_password_custom_email_template`](#simple_jwt_login_reset_password_custom_email_template) | filter | Before the reset-password email is sent                                   |
+| [`simple_jwt_login_response_auth_user`](#simple_jwt_login_response_auth_user)                                     | filter | Before the `/auth` response is returned                                   |
+| [`simple_jwt_login_response_register_user`](#simple_jwt_login_response_register_user)                             | filter | Before the register response is returned                                  |
+| [`simple_jwt_login_response_delete_user`](#simple_jwt_login_response_delete_user)                                 | filter | Before the delete-user response is returned                               |
+| [`simple_jwt_login_response_refresh_token`](#simple_jwt_login_response_refresh_token)                             | filter | Before the refresh-token response is returned                             |
+| [`simple_jwt_login_response_send_reset_password`](#simple_jwt_login_response_send_reset_password)                 | filter | Before the send-reset-password response is returned                       |
+| [`simple_jwt_login_response_change_user_password`](#simple_jwt_login_response_change_user_password)               | filter | Before the change-password response is returned                           |
+| [`simple_jwt_login_response_revoke_token`](#simple_jwt_login_response_revoke_token)                               | filter | Before the revoke-token response is returned                              |
+| [`simple_jwt_login_response_validate_token`](#simple_jwt_login_response_validate_token)                           | filter | Before the validate-token response is returned                            |
+| [`simple_jwt_login_generate_payload`](#simple_jwt_login_generate_payload)                                         | filter | Before a JWT payload is generated (any endpoint)                          |
+| [`simple_jwt_login_user_can`](#simple_jwt_login_user_can)                                                         | filter | After the [Permissions](/docs/permissions.md) role rules decide an action |
+| [`simple_jwt_login_response_2fa_challenge`](#simple_jwt_login_response_2fa_challenge)                             | filter | Before the 2FA challenge response is returned                             |
+| [`simple_jwt_login_response_2fa_verify`](#simple_jwt_login_response_2fa_verify)                                   | filter | Before the 2FA verify response is returned                                |
 
 ***
 
@@ -20064,6 +20193,36 @@ Fires before the JWT payload is generated on any endpoint (not just `/auth`). Us
 | `$user`    | `WP_User` | The user for whom the token is being generated |
 
 **Returns:** `array` - the modified payload.
+
+***
+
+### `simple_jwt_login_user_can`[​](#simple_jwt_login_user_can "Direct link to simple_jwt_login_user_can")
+
+Available since version 4.3.2. Fires after the [Security > Permissions](/docs/permissions.md) role rules decide if a user may do an action. Return `false` to refuse or `true` to allow, whatever the rules decided. A refused action answers `403` with the error code of that action (`134`-`139`).
+
+| Parameter  | Type            | Description                                                                    |
+| ---------- | --------------- | ------------------------------------------------------------------------------ |
+| `$allowed` | `bool`          | The result of the role rules (`true` when the rule is off)                     |
+| `$action`  | `string`        | `get_jwt`, `autologin`, `reset_password`, `delete_user`, `api_keys` or `oauth` |
+| `$user`    | `WP_User\|null` | The user, or `null` for a new OAuth user that is not created yet               |
+
+**Returns:** `bool` - whether the action is allowed.
+
+```
+add_filter('simple_jwt_login_user_can', function ($allowed, $action, $user) {
+
+    if ($action === 'delete_user' && $user instanceof WP_User && $user->ID === 1) {
+
+        return false;
+
+    }
+
+
+
+    return $allowed;
+
+}, 10, 3);
+```
 
 ***
 
@@ -22001,6 +22160,166 @@ The add-on generates a shortcode that you drop into your MailPoet email template
 
 * [How JWT autologin works](/docs/autologin.md)
 * [Other integrations](/docs/integrations/third-party.md)
+
+
+---
+
+# Per-Role Permissions for JWT Login
+
+Available since version 4.3.2. **Security > Permissions** limits what users can do through the plugin endpoints, based on their WordPress role. Every rule is off by default.
+
+A refused request answers HTTP `403` with an [error code](/docs/error-codes.md) from `134` to `140`:
+
+```
+{
+
+  "success": false,
+
+  "data": {
+
+    "message": "This user is not allowed to authenticate.",
+
+    "error_code": 134
+
+  }
+
+}
+```
+
+The rules are checked when the action happens. Changing a rule does not revoke JWTs, refresh tokens or API keys issued earlier.
+
+## Role rules[​](#role-rules "Direct link to Role rules")
+
+Each action has its own rule card:
+
+| Rule                               | Endpoints                                                                                                                                                              | Refused request                                                                                                                               | Error code |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Who can get a JWT                  | [`/auth`](/docs/authentication.md), [`/auth/refresh`](/docs/refresh-token.md), [two-factor verify](/docs/integrations/third-party/two-factor.md), OAuth `/oauth/token` | No JWT is issued. [Registration](/docs/register-user.md) still creates the user, the response has no `jwt`. JWTs issued earlier keep working. | `134`      |
+| Who can use auto-login             | [`/autologin`](/docs/autologin.md), "force login after register"                                                                                                       | No WordPress session is created. A user registered with "force login after register" is created, but not logged in.                           | `135`      |
+| Whose password can be reset by API | [`/user/reset_password`](/docs/reset-password.md)                                                                                                                      | Changing the password is refused. Sending the reset code answers like an unknown email and no code is created.                                | `136`      |
+| Who can be deleted by API          | [`DELETE /users`](/docs/delete-user.md)                                                                                                                                | Nothing is deleted.                                                                                                                           | `137`      |
+| Who can create personal API keys   | [`POST /api-keys`](/docs/api-keys.md), **My API Keys** page                                                                                                            | The key is not created and the create form is hidden. Existing keys keep working.                                                             | `138`      |
+| Who can log in with OAuth          | [OAuth](/docs/integrations/oauth.md) login button and `/oauth/token`                                                                                                   | For a new user, the role new users get is checked before the user is created, so a refused user is never created.                             | `139`      |
+
+The rule checks the user the action applies to: the user that logs in for **get a JWT**, **auto-login** and **OAuth**, the account being reset or deleted for **reset password** and **delete user**, and the current user for **API keys** (keys are always created for the current user).
+
+Endpoints that do more than one action check every rule involved:
+
+| Flow                                   | Rules checked                                                                                                                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OAuth login button (WordPress session) | Who can log in with OAuth, allowed IPs per role                                                                                                                                                    |
+| OAuth `/oauth/token` (returns a JWT)   | Who can log in with OAuth, who can get a JWT, allowed IPs per role                                                                                                                                 |
+| Two-factor verify                      | Who can get a JWT, allowed IPs per role, and who can log in with OAuth when the challenge started from an OAuth login. The role is checked again, in case it changed since the challenge was sent. |
+| [Register](/docs/register-user.md)     | Who can get a JWT (for the `jwt` in the response) and who can use auto-login (for "force login after register"), each with allowed IPs per role. A refusal never fails the registration.           |
+
+### Rule settings[​](#rule-settings "Direct link to Rule settings")
+
+| Setting                  | Description                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enable this rule         | When off, the other settings of the card are ignored.                                                                                                   |
+| Mode                     | **Deny selected roles**: a user with any of the roles is refused. **Allow only selected roles**: only a user with at least one of the roles is allowed. |
+| Roles                    | Search the roles registered on the site, or type a role name and press Enter. Names are matched exactly (case-sensitive).                               |
+| Block users with no role | Users without a role on the site are always refused. On multisite this means no role on this site, even with roles on other sites.                      |
+
+With no role selected, the rule restricts nobody, in both modes (except users with no role, when **Block users with no role** is on).
+
+A role must exist in WordPress when the settings are saved, otherwise the save is refused with `Role "<name>" does not exist in WordPress.` Role names are at most 64 characters, without leading or trailing spaces, commas, quotes, `< >` or `[ ]`.
+
+tip
+
+These rules decide **who** can get a JWT. To limit which REST routes a JWT can call, use [Protect Endpoints](/docs/protect-endpoints.md).
+
+## Token lifetime per role[​](#token-lifetime-per-role "Direct link to Token lifetime per role")
+
+A JWT and refresh token lifetime, in minutes, for each role. Use **Add role** to add a row for a role. Roles without a row, and empty fields, use the global lifetime from [Authentication](/docs/authentication.md). The maximum is `525600` (one year).
+
+The JWT lifetime applies only to JWTs with the `exp` claim (**Authentication > JWT Payload Configuration**).
+
+A user with several roles gets the shortest lifetime of its roles. A role without a value counts as the global lifetime, so a per-role value longer than the global one applies only to users whose roles all have a longer value.
+
+An empty field, or `0` saved through the settings API, means the global lifetime for that role.
+
+When **Enable lifetimes per role** is off, every user gets the global lifetimes.
+
+note
+
+After a key rotation ([`wp jwt key rotate`](/docs/cli.md#wp-jwt-key)), the old signing key is kept for the longest JWT lifetime any role can get, so a JWT with a longer per-role lifetime stays valid until it expires.
+
+## Allowed IPs per role[​](#allowed-ips-per-role "Direct link to Allowed IPs per role")
+
+A list of allowed client IPs for each role, in the same format as the other allowed IP fields: comma-separated addresses, IPv6 in any notation, IPv4 with `*` wildcards (`10.0.*.*`). Use **Add role** to add a row for a role. Roles without a row have no limit.
+
+The client IP must be in the list of **every** role of the user that has a list. The global allowed IPs still apply.
+
+Checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login, after the password check. A refused request gets error code `140`. On registration, a refused IP only leaves out the `jwt` and skips "force login after register". For a new OAuth user, the roles new users get are checked before the user is created.
+
+When the client IP cannot be read, a user with a role that has a list is refused.
+
+When **Enable allowed IPs per role** is off, the lists are ignored.
+
+## Override with a filter[​](#override-with-a-filter "Direct link to Override with a filter")
+
+The [`simple_jwt_login_user_can`](/docs/hooks.md#simple_jwt_login_user_can) filter runs after the role rules and can allow or refuse any of the six actions. Enable it under **Hooks** first.
+
+```
+add_filter('simple_jwt_login_user_can', function ($allowed, $action, $user) {
+
+    // Refuse JWTs to users flagged as suspended, whatever their role.
+
+    if ($action === 'get_jwt' && $user instanceof WP_User && get_user_meta($user->ID, 'suspended', true)) {
+
+        return false;
+
+    }
+
+
+
+    return $allowed;
+
+}, 10, 3);
+```
+
+`$action` is `get_jwt`, `autologin`, `reset_password`, `delete_user`, `api_keys` or `oauth`. `$user` is `null` for a new OAuth user that is not created yet.
+
+The filter does not apply to token lifetimes or allowed IPs per role.
+
+## WP-CLI[​](#wp-cli "Direct link to WP-CLI")
+
+| Command                          | Permissions applied                                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `wp jwt login`, `wp jwt refresh` | Who can get a JWT and allowed IPs per role, like `/auth` and `/auth/refresh`. WP-CLI has no client IP, so a user with a role that has an IP list is refused. |
+| `wp jwt api-key create`          | Who can create personal API keys, checked for the key owner.                                                                                                 |
+| `wp jwt generate`                | No role rule or IP list (the command is for administrators with shell access). The JWT gets the per-role lifetime, unless `--ttl` is passed.                 |
+
+See the [WP-CLI commands](/docs/cli.md).
+
+## Settings keys[​](#settings-keys "Direct link to Settings keys")
+
+The settings are stored under `permissions.*`:
+
+| Key                                  | Value                                              |
+| ------------------------------------ | -------------------------------------------------- |
+| `permissions.<action>.enabled`       | `true` / `false`                                   |
+| `permissions.<action>.mode`          | `deny` (default) or `allow`                        |
+| `permissions.<action>.roles`         | list of role names                                 |
+| `permissions.<action>.block_no_role` | `true` / `false`                                   |
+| `permissions.token_lifetime.enabled` | `true` / `false`                                   |
+| `permissions.token_lifetime.roles`   | `{"<role>": {"jwt_ttl": 15, "refresh_ttl": 1440}}` |
+| `permissions.role_ips.enabled`       | `true` / `false`                                   |
+| `permissions.role_ips.roles`         | `{"<role>": "10.0.0.1, 192.168.*.*"}`              |
+
+`<action>` is one of `get_jwt`, `autologin`, `reset_password`, `delete_user`, `api_keys`, `oauth`.
+
+AI agents using [AI Abilities](/docs/integrations/third-party/ai-abilities.md) can change these settings only when **Allow changing roles** is on.
+
+### Settings errors[​](#settings-errors "Direct link to Settings errors")
+
+| Code    | Cause                                                                                                                                                            |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `24001` | A role does not exist in WordPress, or its name is empty, longer than 64 characters, has leading or trailing spaces, or contains a comma, quote, `< >` or `[ ]`. |
+| `24002` | The mode is not `allow` or `deny`.                                                                                                                               |
+| `24003` | A lifetime is not a whole number of minutes from 1 to 525600.                                                                                                    |
+| `24004` | An allowed IP list contains an entry that is not an IP address or an IPv4 wildcard.                                                                              |
 
 
 ---

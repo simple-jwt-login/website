@@ -13,8 +13,8 @@
 
 <link rel="alternate" type="application/rss+xml" href="/releases/rss.xml" title="Simple JWT Login RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/releases/atom.xml" title="Simple JWT Login Atom Feed"><link rel="stylesheet" href="/assets/css/styles.33588323.css">
-<script src="/assets/js/runtime~main.7ca52786.js" defer="defer"></script>
-<script src="/assets/js/main.a44d4242.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.73f845bd.js" defer="defer"></script>
+<script src="/assets/js/main.df8b9193.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -72,6 +72,12 @@ issuer or for another application (<code>error_code</code> 73 Google, 79 Auth0,
 <li>The requested OAuth provider is not enabled in the plugin settings (<code>error_code</code> 70).</li>
 <li>The account email is not verified, for Auth0 (<code>error_code</code> 111), GitHub (<code>error_code</code> 112),
 Google <code>id_token</code> (<code>error_code</code> 119).</li>
+<li>The user&#x27;s role may not log in with OAuth (&quot;Who can log in with OAuth&quot; permission,
+<code>error_code</code> 139) or may not get a JWT (&quot;Who can get a JWT&quot; permission,
+<code>error_code</code> 134). For a new user, the role of new users is checked before the
+user is created. Checked before any Two-Factor challenge.</li>
+<li>The client IP address is not in the &quot;Allowed IPs per role&quot; list of every role of
+the user that has a list (<code>error_code</code> 140).</li>
 </ul></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>The identity email matches no WordPress user and &quot;Register on OAuth login&quot; is off
 (<code>error_code</code> 74 Google, 80 Auth0, 100 Facebook, 104 GitHub).</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>Unprocessable entity. One of:</p>
 <ul>

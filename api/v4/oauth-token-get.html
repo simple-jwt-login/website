@@ -13,8 +13,8 @@
 
 <link rel="alternate" type="application/rss+xml" href="/releases/rss.xml" title="Simple JWT Login RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/releases/atom.xml" title="Simple JWT Login Atom Feed"><link rel="stylesheet" href="/assets/css/styles.33588323.css">
-<script src="/assets/js/runtime~main.7ca52786.js" defer="defer"></script>
-<script src="/assets/js/main.a44d4242.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.73f845bd.js" defer="defer"></script>
+<script src="/assets/js/main.df8b9193.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -42,6 +42,10 @@ are rejected.</p>
 logged in. If no match is found and &quot;Register on OAuth login&quot; is enabled, a new
 user is created automatically. On failure the browser is redirected to the
 WordPress login page.</p>
+<p>When the &quot;Who can log in with OAuth&quot; permission refuses the user&#x27;s role (for a new
+user: the role of new users, checked before the user is created), or &quot;Allowed IPs per
+role&quot; refuses the client IP address, nobody is logged in or created and the browser is
+redirected to the login page with the error message (also written to the audit log).</p>
 <blockquote>
 <p><strong>Note</strong>: this endpoint is designed for browser redirect callbacks (OAuth consent
 screen <code>redirect_uri</code>). To obtain a JWT programmatically, use <code>POST /oauth/token</code>

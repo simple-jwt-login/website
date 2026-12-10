@@ -7,7 +7,7 @@ POST
 
 Validates the user's WordPress credentials and returns a signed JWT. An optional refresh token is also returned when the refresh-token feature is enabled in the plugin settings.
 
-**Credentials** Supply one of `email`, `username` or `login` (username or email). When several are sent, `username` wins over `email`, and `email` wins over `login`. Plus one of:
+**Credentials** Supply one of `email`, `username`, or `login` (username or email). When more than one is sent, `username` wins over `email`, and `email` wins over `login`. Plus one of:
 
 * `password` - plaintext password, verified with `wp_authenticate()`, so the `authenticate` / `wp_authenticate_user` filters of login protection plugins (lockouts, blocked users) apply. Application passwords are not accepted.
 * `password_hash` - the hashed password as stored in the WordPress database (must be enabled in the plugin settings)
@@ -49,6 +49,8 @@ Forbidden. One of:
 
 * Authentication is disabled in the plugin settings (`error_code` 45).
 * The client IP address is not on the allow-list configured in the plugin settings (`error_code` 41).
+* The credentials are correct, but the "Who can get a JWT" permission is on and the user's role may not get a JWT: in "deny" mode the role is listed, in "allow" mode it is not, or the user has no role on the site and users without a role are blocked (`error_code` 134). Checked before any Two-Factor challenge.
+* The credentials are correct, but "Allowed IPs per role" is on and the client IP address is not in the list of every role of the user that has a list (`error_code` 140). Checked before any Two-Factor challenge.
 
 Unprocessable entity. One of:
 

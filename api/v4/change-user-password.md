@@ -41,7 +41,10 @@ Unauthorized. One of:
 * The JWT is a 2FA interim token: finish the `/auth/2fa` step first (`error_code` 110).
 * The JWT does not contain the claim configured as "JWT login by" parameter (`error_code` 29, 30).
 
-Forbidden. Password reset is disabled in the plugin settings (`error_code` 56).
+Forbidden. One of:
+
+* Password reset is disabled in the plugin settings (`error_code` 56).
+* The user's role may not change the password through this endpoint with a code or a JWT ("Whose password can be reset by API" permission, `error_code` 136). The password is not changed.
 
 Unprocessable entity. One of:
 

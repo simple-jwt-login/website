@@ -5,7 +5,7 @@ POST
 /auth/refresh
 ```
 
-Exchanges a valid refresh token for a new JWT (and a new refresh token). The original refresh token is single-use: when several requests send the same token at once, only one of them gets a new JWT, the others answer "Invalid refresh token."
+Exchanges a valid refresh token for a new JWT (and a new refresh token). The original refresh token is single-use: when two or more requests send the same token at once, only one of them gets a new JWT, the others answer "Invalid refresh token."
 
 **Requirements**
 
@@ -44,6 +44,8 @@ Forbidden. One of:
 * The refresh-token feature is disabled in the plugin settings (`error_code` 81).
 * Authentication is disabled in the plugin settings (`error_code` 45).
 * The client IP address is not on the allow-list (`error_code` 41).
+* The user's role may no longer get a JWT ("Who can get a JWT" permission, `error_code` 134). The refresh token is not used up.
+* The client IP address is not in the "Allowed IPs per role" list of every role of the user that has a list (`error_code` 140). The refresh token is not used up.
 
 Unprocessable entity. One of:
 

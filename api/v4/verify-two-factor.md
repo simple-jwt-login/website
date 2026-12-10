@@ -51,6 +51,8 @@ Forbidden. One of:
 
 * Authentication is disabled in the plugin settings (`error_code` 45).
 * The Two-Factor Authentication plugin is not active (`error_code` 105).
+* The user's role may not get a JWT ("Who can get a JWT" permission, `error_code` 134). The interim JWT is used up.
+* The client IP address is not in the "Allowed IPs per role" list of every role of the user that has a list (`error_code` 140). The interim JWT is used up.
 
 The WordPress user referenced by the interim JWT could not be found (`error_code` 24).
 

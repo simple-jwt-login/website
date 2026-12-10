@@ -7,7 +7,7 @@ POST
 
 Generates a new API key for the authenticated WordPress user. The full key value (`sjl_` prefix + 32 hex characters) is returned **only in this response** - it cannot be retrieved again. Store it securely immediately.
 
-**Permissions** One or more of: `read`, `create`, `update`, `delete`. These map to the HTTP methods the key may be used to authenticate: GET, POST, PUT/PATCH, and DELETE respectively. Non-administrators can only grant permissions they have themselves: `read` needs `read`, `create` / `update` need `edit_posts`, `delete` needs `delete_posts`.
+**Permissions** One or more of: `read`, `create`, `update`, `delete`. These map to GET, POST, PUT/PATCH, and DELETE respectively (the HTTP methods the key may be used to authenticate). Non-administrators can only grant permissions they have themselves: `read` needs `read`, `create` / `update` need `edit_posts`, `delete` needs `delete_posts`.
 
 **Requirements**
 
@@ -32,11 +32,10 @@ WordPress core error: the `application/json` body is not valid JSON (for example
 
 WordPress core error: the request is not authenticated (no logged-in session with a valid `X-WP-Nonce`, and no valid JWT in the header or cookie). The plugin is not called.
 
-Forbidden (`error_code` 84). One of:
+Forbidden. One of:
 
-* The user is not logged in.
-* The user does not own this API key and is not an administrator.
-* A non-administrator tries to grant a permission they do not have.
+* The user is not logged in, or a non-administrator tries to grant a permission they do not have (`error_code` 84).
+* The user's role may not create API keys ("Who can create personal API keys" permission, `error_code` 138). Keys created before keep working.
 
 Unprocessable entity. One of:
 

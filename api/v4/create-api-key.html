@@ -13,8 +13,8 @@
 
 <link rel="alternate" type="application/rss+xml" href="/releases/rss.xml" title="Simple JWT Login RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/releases/atom.xml" title="Simple JWT Login Atom Feed"><link rel="stylesheet" href="/assets/css/styles.33588323.css">
-<script src="/assets/js/runtime~main.7ca52786.js" defer="defer"></script>
-<script src="/assets/js/main.a44d4242.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.73f845bd.js" defer="defer"></script>
+<script src="/assets/js/main.df8b9193.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -26,8 +26,8 @@
 (<code>sjl_</code> prefix + 32 hex characters) is returned <strong>only in this response</strong> - it
 cannot be retrieved again. Store it securely immediately.</p>
 <p><strong>Permissions</strong>
-One or more of: <code>read</code>, <code>create</code>, <code>update</code>, <code>delete</code>. These map to the HTTP methods
-the key may be used to authenticate: GET, POST, PUT/PATCH, and DELETE respectively.
+One or more of: <code>read</code>, <code>create</code>, <code>update</code>, <code>delete</code>. These map to GET, POST, PUT/PATCH, and DELETE
+respectively (the HTTP methods the key may be used to authenticate).
 Non-administrators can only grant permissions they have themselves:
 <code>read</code> needs <code>read</code>, <code>create</code> / <code>update</code> need <code>edit_posts</code>, <code>delete</code> needs <code>delete_posts</code>.</p>
 <p><strong>Requirements</strong></p>
@@ -42,11 +42,12 @@ Non-administrators can only grant permissions they have themselves:
 <div class="openapi-tabs__container"><div class="openapi-tabs__response-header-section"><h2 class="anchor anchorTargetStickyNavbar_Vzrq openapi-tabs__heading openapi-tabs__response-header" id="responses">Responses<a href="#responses" class="hash-link" aria-label="Direct link to Responses" title="Direct link to Responses" translate="no">​</a></h2><div class="openapi-tabs__response-container"><ul role="tablist" aria-orientation="horizontal" class="openapi-tabs__response-list-container tabs"><li role="tab" tabindex="0" aria-selected="true" class="tabs__item openapi-tabs__response-code-item success active">200</li><li role="tab" tabindex="-1" aria-selected="false" class="tabs__item openapi-tabs__response-code-item danger">400</li><li role="tab" tabindex="-1" aria-selected="false" class="tabs__item openapi-tabs__response-code-item danger">401</li><li role="tab" tabindex="-1" aria-selected="false" class="tabs__item openapi-tabs__response-code-item danger">403</li><li role="tab" tabindex="-1" aria-selected="false" class="tabs__item openapi-tabs__response-code-item danger">422</li><li role="tab" tabindex="-1" aria-selected="false" class="tabs__item openapi-tabs__response-code-item danger">500</li></ul></div></div><div class="margin-top--md"><div role="tabpanel" class="tabItem_yrzq"><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>API key created. The <code>key</code> field contains the full plaintext key - save it now
 as it isn&#x27;t returned again.</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>WordPress core error: the <code>application/json</code> body is not valid JSON (for example,
 malformed UTF-8). The plugin is not called.</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>WordPress core error: the request is not authenticated (no logged-in session with a
-valid <code>X-WP-Nonce</code>, and no valid JWT in the header or cookie). The plugin is not called.</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>Forbidden (<code>error_code</code> 84). One of:</p>
+valid <code>X-WP-Nonce</code>, and no valid JWT in the header or cookie). The plugin is not called.</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>Forbidden. One of:</p>
 <ul>
-<li>The user is not logged in.</li>
-<li>The user does not own this API key and is not an administrator.</li>
-<li>A non-administrator tries to grant a permission they do not have.</li>
+<li>The user is not logged in, or a non-administrator tries to grant a permission
+they do not have (<code>error_code</code> 84).</li>
+<li>The user&#x27;s role may not create API keys (&quot;Who can create personal API keys&quot;
+permission, <code>error_code</code> 138). Keys created before keep working.</li>
 </ul></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>Unprocessable entity. One of:</p>
 <ul>
 <li><code>name</code> is empty (<code>error_code</code> 85).</li>

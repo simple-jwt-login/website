@@ -13,8 +13,8 @@
 
 <link rel="alternate" type="application/rss+xml" href="/releases/rss.xml" title="Simple JWT Login RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/releases/atom.xml" title="Simple JWT Login Atom Feed"><link rel="stylesheet" href="/assets/css/styles.33588323.css">
-<script src="/assets/js/runtime~main.7ca52786.js" defer="defer"></script>
-<script src="/assets/js/main.a44d4242.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.73f845bd.js" defer="defer"></script>
+<script src="/assets/js/main.df8b9193.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -66,6 +66,10 @@ message asks the user to check their email (the password was reset).</li>
 <ul>
 <li>Authentication is disabled in the plugin settings (<code>error_code</code> 45).</li>
 <li>The Two-Factor Authentication plugin is not active (<code>error_code</code> 105).</li>
+<li>The user&#x27;s role may not get a JWT (&quot;Who can get a JWT&quot; permission,
+<code>error_code</code> 134). The interim JWT is used up.</li>
+<li>The client IP address is not in the &quot;Allowed IPs per role&quot; list of every role of
+the user that has a list (<code>error_code</code> 140). The interim JWT is used up.</li>
 </ul></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>The WordPress user referenced by the interim JWT could not be found (<code>error_code</code> 24).</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>Unprocessable entity. One of:</p>
 <ul>
 <li>The interim JWT is missing from the request (<code>error_code</code> 23).</li>

@@ -50,6 +50,8 @@ Forbidden. One of:
 
 * The requested OAuth provider is not enabled in the plugin settings (`error_code` 70).
 * The account email is not verified, for Auth0 (`error_code` 111), GitHub (`error_code` 112), Google `id_token` (`error_code` 119).
+* The user's role may not log in with OAuth ("Who can log in with OAuth" permission, `error_code` 139) or may not get a JWT ("Who can get a JWT" permission, `error_code` 134). For a new user, the role of new users is checked before the user is created. Checked before any Two-Factor challenge.
+* The client IP address is not in the "Allowed IPs per role" list of every role of the user that has a list (`error_code` 140).
 
 The identity email matches no WordPress user and "Register on OAuth login" is off (`error_code` 74 Google, 80 Auth0, 100 Facebook, 104 GitHub).
 

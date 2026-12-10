@@ -1,4 +1,4 @@
-Version: 4.3.1
+Version: 4.3.2
 
 # Simple-JWT-Login
 

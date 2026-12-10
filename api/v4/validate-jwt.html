@@ -13,8 +13,8 @@
 
 <link rel="alternate" type="application/rss+xml" href="/releases/rss.xml" title="Simple JWT Login RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/releases/atom.xml" title="Simple JWT Login Atom Feed"><link rel="stylesheet" href="/assets/css/styles.33588323.css">
-<script src="/assets/js/runtime~main.7ca52786.js" defer="defer"></script>
-<script src="/assets/js/main.a44d4242.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.73f845bd.js" defer="defer"></script>
+<script src="/assets/js/main.df8b9193.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -28,7 +28,7 @@ decoded token information together with the matching WordPress user profile and 
 When an expected audience is configured (plugin setting <code>authorization.aud</code>, or the
 <code>audience</code> of the JWT Rule the token matches), the JWT <code>aud</code> claim (a string or a list)
 must contain it. Otherwise this and every other JWT endpoint answers <code>401</code> with
-<code>error_code</code> 130. JWTs from <code>/auth</code>, <code>/auth/refresh</code>, register and OAuth carry the
+<code>error_code</code> 130. JWTs from <code>/auth</code>, <code>/auth/refresh</code>, register, and OAuth carry the
 plugin audience when it is set.</p>
 <p><strong>JWT delivery</strong>
 The JWT can be passed via:</p>
@@ -39,7 +39,7 @@ The JWT can be passed via:</p>
 </ul>
 <p>A header, cookie, or session JWT is ignored on cross-site requests (<code>Sec-Fetch-Site: cross-site</code>,
 or an <code>Origin</code> / <code>Referer</code> naming another site) to prevent CSRF. Cross-origin browser apps must be
-listed in the CORS &quot;Allow origin&quot; setting; a <code>*</code> entry trusts the header JWT only, never the
+listed in the CORS &quot;Allow origin&quot; setting; a <code>*</code> entry trusts the header JWT only. It never trusts the
 cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.</p>
 <p><strong>Requirements</strong></p>
 <ul>

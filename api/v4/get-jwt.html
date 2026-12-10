@@ -13,8 +13,8 @@
 
 <link rel="alternate" type="application/rss+xml" href="/releases/rss.xml" title="Simple JWT Login RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/releases/atom.xml" title="Simple JWT Login Atom Feed"><link rel="stylesheet" href="/assets/css/styles.33588323.css">
-<script src="/assets/js/runtime~main.7ca52786.js" defer="defer"></script>
-<script src="/assets/js/main.a44d4242.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.73f845bd.js" defer="defer"></script>
+<script src="/assets/js/main.df8b9193.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -26,7 +26,7 @@
 refresh token is also returned when the refresh-token feature is enabled in the
 plugin settings.</p>
 <p><strong>Credentials</strong>
-Supply one of <code>email</code>, <code>username</code> or <code>login</code> (username or email). When several are
+Supply one of <code>email</code>, <code>username</code>, or <code>login</code> (username or email). When more than one is
 sent, <code>username</code> wins over <code>email</code>, and <code>email</code> wins over <code>login</code>. Plus one of:</p>
 <ul>
 <li class=""><code>password</code> - plaintext password, verified with <code>wp_authenticate()</code>, so the
@@ -71,6 +71,13 @@ treated as wrong credentials.</li>
 <li>Authentication is disabled in the plugin settings (<code>error_code</code> 45).</li>
 <li>The client IP address is not on the allow-list configured in the plugin
 settings (<code>error_code</code> 41).</li>
+<li>The credentials are correct, but the &quot;Who can get a JWT&quot; permission is on and the
+user&#x27;s role may not get a JWT: in &quot;deny&quot; mode the role is listed, in &quot;allow&quot; mode it
+is not, or the user has no role on the site and users without a role are blocked
+(<code>error_code</code> 134). Checked before any Two-Factor challenge.</li>
+<li>The credentials are correct, but &quot;Allowed IPs per role&quot; is on and the client IP
+address is not in the list of every role of the user that has a list
+(<code>error_code</code> 140). Checked before any Two-Factor challenge.</li>
 </ul></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>Unprocessable entity. One of:</p>
 <ul>
 <li>The <code>email</code>, <code>username</code>, or <code>login</code> field is missing (<code>error_code</code> 46).</li>

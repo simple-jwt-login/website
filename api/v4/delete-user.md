@@ -42,6 +42,7 @@ Forbidden. One of:
 
 * User deletion is disabled in the plugin settings (`error_code` 39).
 * The client IP address is not on the allow-list (`error_code` 41).
+* The user's role may not be deleted ("Who can be deleted by API" permission, `error_code` 137). Nothing is deleted.
 
 The WordPress user identified by the JWT payload could not be found (`error_code` 24).
 

@@ -13,8 +13,8 @@
 
 <link rel="alternate" type="application/rss+xml" href="/releases/rss.xml" title="Simple JWT Login RSS Feed">
 <link rel="alternate" type="application/atom+xml" href="/releases/atom.xml" title="Simple JWT Login Atom Feed"><link rel="stylesheet" href="/assets/css/styles.33588323.css">
-<script src="/assets/js/runtime~main.7ca52786.js" defer="defer"></script>
-<script src="/assets/js/main.a44d4242.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.73f845bd.js" defer="defer"></script>
+<script src="/assets/js/main.df8b9193.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -41,7 +41,7 @@ The JWT can be supplied via:</p>
 </ul>
 <p>A header, cookie, or session JWT is ignored on cross-site requests (<code>Sec-Fetch-Site: cross-site</code>,
 or an <code>Origin</code> / <code>Referer</code> naming another site) to prevent CSRF. Cross-origin browser apps must be
-listed in the CORS &quot;Allow origin&quot; setting; a <code>*</code> entry trusts the header JWT only, never the
+listed in the CORS &quot;Allow origin&quot; setting; a <code>*</code> entry trusts the header JWT only. It never trusts the
 cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.</p>
 <p><strong>Success behaviour</strong>
 The response is an HTTP redirect (302) to the WordPress home URL or the custom
@@ -74,7 +74,12 @@ redirect to that URL with <code>error_message</code> and <code>error_code</code>
 <ul>
 <li>Auto-login is disabled in the plugin settings (<code>error_code</code> 26).</li>
 <li>The client IP address is not on the allow-list (<code>error_code</code> 28).</li>
-</ul></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>The WordPress user identified by the JWT payload could not be found (<code>error_code</code> 24).</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>Unprocessable entity. One of:</p>
+<li>The user&#x27;s role may not use auto-login (&quot;Who can use auto-login&quot; permission,
+<code>error_code</code> 135). No WordPress session is created.</li>
+<li>The client IP address is not in the &quot;Allowed IPs per role&quot; list of every role of
+the user that has a list (<code>error_code</code> 140).</li>
+</ul>
+<p>With &quot;Redirect on fail&quot; set, these errors redirect there instead.</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>The WordPress user identified by the JWT payload could not be found (<code>error_code</code> 24).</p></div></div><div class="openapi-skeleton md"></div></div><div role="tabpanel" class="tabItem_yrzq" hidden=""><div><div style="margin-top:.5rem;margin-bottom:.5rem"><p>Unprocessable entity. One of:</p>
 <ul>
 <li>The JWT is absent from the request (<code>error_code</code> 23).</li>
 <li>The auth code is required by the plugin settings but was not provided (<code>error_code</code> 94).</li>

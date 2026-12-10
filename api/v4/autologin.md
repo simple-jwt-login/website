@@ -21,7 +21,7 @@ Validates the supplied JWT, resolves the matching WordPress user, and redirects 
 * `Authorization: Bearer <token>` header (when enabled in plugin General Settings)
 * Cookie or session (when enabled in plugin General Settings)
 
-A header, cookie, or session JWT is ignored on cross-site requests (`Sec-Fetch-Site: cross-site`, or an `Origin` / `Referer` naming another site) to prevent CSRF. Cross-origin browser apps must be listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only, never the cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.
+A header, cookie, or session JWT is ignored on cross-site requests (`Sec-Fetch-Site: cross-site`, or an `Origin` / `Referer` naming another site) to prevent CSRF. Cross-origin browser apps must be listed in the CORS "Allow origin" setting; a `*` entry trusts the header JWT only. It never trusts the cookie or session JWT. Requests without these headers (mobile apps, servers) are not affected.
 
 **Success behaviour** The response is an HTTP redirect (302) to the WordPress home URL or the custom `redirectUrl`. The browser session is authenticated as the resolved user.
 
@@ -71,6 +71,10 @@ Forbidden. One of:
 
 * Auto-login is disabled in the plugin settings (`error_code` 26).
 * The client IP address is not on the allow-list (`error_code` 28).
+* The user's role may not use auto-login ("Who can use auto-login" permission, `error_code` 135). No WordPress session is created.
+* The client IP address is not in the "Allowed IPs per role" list of every role of the user that has a list (`error_code` 140).
+
+With "Redirect on fail" set, these errors redirect there instead.
 
 The WordPress user identified by the JWT payload could not be found (`error_code` 24).
 
