@@ -41,6 +41,7 @@ The hooks come in two groups, and each group is switched on in a different place
 | [`simple_jwt_login_response_revoke_token`](#simple_jwt_login_response_revoke_token) | filter | Before the revoke-token response is returned |
 | [`simple_jwt_login_response_validate_token`](#simple_jwt_login_response_validate_token) | filter | Before the validate-token response is returned |
 | [`simple_jwt_login_generate_payload`](#simple_jwt_login_generate_payload) | filter | Before a JWT payload is generated (any endpoint) |
+| [`simple_jwt_login_user_can`](#simple_jwt_login_user_can) | filter | After the [Permissions](./Permissions.md) role rules decide an action |
 | [`simple_jwt_login_response_2fa_challenge`](#simple_jwt_login_response_2fa_challenge) | filter | Before the 2FA challenge response is returned |
 | [`simple_jwt_login_response_2fa_verify`](#simple_jwt_login_response_2fa_verify) | filter | Before the 2FA verify response is returned |
 
@@ -275,6 +276,30 @@ Fires before the JWT payload is generated on any endpoint (not just `/auth`). Us
 | `$user` | `WP_User` | The user for whom the token is being generated |
 
 **Returns:** `array` - the modified payload.
+
+---
+
+### `simple_jwt_login_user_can`
+
+Available since version 4.3.2. Fires after the [Security > Permissions](./Permissions.md) role rules decide if a user may do an action. Return `false` to refuse or `true` to allow, whatever the rules decided. A refused action answers `403` with the error code of that action (`134`-`139`).
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `$allowed` | `bool` | The result of the role rules (`true` when the rule is off) |
+| `$action` | `string` | `get_jwt`, `autologin`, `reset_password`, `delete_user`, `api_keys` or `oauth` |
+| `$user` | `WP_User\|null` | The user, or `null` for a new OAuth user that is not created yet |
+
+**Returns:** `bool` - whether the action is allowed.
+
+```php
+add_filter('simple_jwt_login_user_can', function ($allowed, $action, $user) {
+    if ($action === 'delete_user' && $user instanceof WP_User && $user->ID === 1) {
+        return false;
+    }
+
+    return $allowed;
+}, 10, 3);
+```
 
 ---
 
