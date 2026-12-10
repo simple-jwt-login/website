@@ -39,6 +39,7 @@ const sidebars: SidebarsConfig = {
         'Protect-Endpoints',
         'Cors',
         'API-Keys',
+        'Permissions',
       ],
     },
     {

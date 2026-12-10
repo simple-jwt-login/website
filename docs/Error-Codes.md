@@ -76,6 +76,7 @@ JWT library errors (`1`-`21`) answer `400`, other validation errors answer `422`
 | [Two-Factor](./integrations/ThirdParty/02_TwoFactor.md) | 105-110, 133 |
 | [AI Abilities](./integrations/ThirdParty/05_AIAbilities.md) | 120-128 |
 | [Auth codes](./Auth-Codes.md) | 94 |
+| [Permissions](./Permissions.md) (per-role rules and allowed IPs) | 134-140 |
 | Routing and plugin settings | 43, 44, 67 |
 
 ## All codes
@@ -213,3 +214,10 @@ JWT library errors (`1`-`21`) answer `400`, other validation errors answer `422`
 |    131     |            Unable to save the refresh token.           | `/auth` or `/auth/refresh` could not save the new refresh token in the database, so no tokens were issued (`500`). Check the database and that the refresh tokens table exists, then log in again. |
 |    132     | `The expires_at value must be a date such as 2030-01-31 or 2030-01-31 23:59:00 (UTC).` | The API key `expires_at` is not a valid date. Send a UTC date (`2030-01-31`, `2030-01-31 23:59:00`), an ISO 8601 date with a zone (`2030-01-31T23:59:00Z`), or `null` for no expiry. |
 |    133     |          Unable to create two-factor nonce.            | `/auth` or the OAuth login could not store the two-factor session (database or object cache write failed) for a user with 2FA enabled, so no interim JWT was issued (`500`). Retry, and check the server error log. Before 4.2.0 this case shared code `107` with an expired session. |
+|    134     |        This user is not allowed to authenticate.       | `403`. The user's role may not get a JWT ([Permissions](./Permissions.md) **Who can get a JWT**): the role is checked in "deny" mode, not checked in "allow" mode, or the user has no role and **Block users with no role** is on; or the `simple_jwt_login_user_can` filter returned `false`. Returned by `/auth`, `/auth/refresh`, two-factor verify and OAuth. JWTs issued earlier keep working. |
+|    135     |         This user is not allowed to auto-login.        | `403`. The user's role may not use `/autologin` ([Permissions](./Permissions.md) **Who can use auto-login**), or the `simple_jwt_login_user_can` filter refused it. No WordPress session was created. |
+|    136     |    This user is not allowed to change the password.    | `403`. The password of a user with this role can not be changed through the API ([Permissions](./Permissions.md) **Whose password can be reset by API**), or the `simple_jwt_login_user_can` filter refused it. |
+|    137     |              This user can not be deleted.             | `403`. A user with this role can not be deleted through `DELETE /users` ([Permissions](./Permissions.md) **Who can be deleted by API**), or the `simple_jwt_login_user_can` filter refused it. Nothing was deleted. |
+|    138     |    This user is not allowed to create API keys.        | `403`. The current user's role may not create API keys ([Permissions](./Permissions.md) **Who can create personal API keys**), or the `simple_jwt_login_user_can` filter refused it. Existing keys keep working. |
+|    139     |    This user is not allowed to log in with OAuth.      | `403`. The user's role, or for a new user the role new users get, may not log in with OAuth ([Permissions](./Permissions.md) **Who can log in with OAuth**), or the `simple_jwt_login_user_can` filter refused it. A refused new user is not created. |
+|    140     | This user is not allowed to sign in from this IP address. | `403`. The client IP is not in the allowed IPs of every role of the user that has a list ([Permissions](./Permissions.md#allowed-ips-per-role)). Checked on `/auth`, `/auth/refresh`, two-factor verify, OAuth and auto-login, after the password check. |
